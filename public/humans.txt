@@ -1,0 +1,16 @@
+/* Humans.txt - Give credit where it's due */
+
+/* TEAM */
+    Name: Remy Eats Team
+    Site: https://remyeats.com
+    Twitter: @RemyEats
+
+/* THANKS */
+    Built with React, TypeScript, and Vite
+    Deployed on Google Cloud Run
+
+/* SITE */
+    Language: English
+    Charset: UTF-8
+    Standards: HTML5, CSS3
+    Components: React 18, TypeScript, Tailwind CSS

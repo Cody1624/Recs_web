@@ -1,0 +1,15 @@
+#!/bin/bash
+# Simple dev server for local testing
+echo "Recs - Restaurant Recommendations"
+echo "===================================="
+echo ""
+echo "For local development:"
+echo "  1. Install Node.js 18+"
+echo "  2. Run: npm install"
+echo "  3. Run: npm run dev"
+echo ""
+echo "For Cloud Run deployment:"
+echo "  1. Build Docker image: docker build -t recs:latest ."
+echo "  2. Test locally: docker run -p 3000:3000 recs:latest"
+echo "  3. Push to GCR: docker tag recs:latest gcr.io/YOUR_PROJECT/recs:latest"
+echo "  4. Deploy: gcloud run deploy recs --image gcr.io/YOUR_PROJECT/recs:latest"
