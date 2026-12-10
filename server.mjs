@@ -26,6 +26,28 @@ async function getApi(path, ttl = 300000) {
     return value
 }
 
+async function proxyApiRequest(clientRequest, clientResponse, apiPath) {
+    const headers = {}
+    for (const name of ['accept', 'authorization', 'content-type', 'cookie', 'x-csrftoken']) {
+        if (clientRequest.headers[name]) headers[name] = clientRequest.headers[name]
+    }
+    const upstream = await fetch(`${sourceUrl}${apiPath}`, {
+        method: clientRequest.method,
+        headers,
+        body: ['GET', 'HEAD'].includes(clientRequest.method || 'GET') ? undefined : clientRequest,
+        duplex: 'half',
+    })
+    const responseHeaders = { 'Cache-Control': 'no-store' }
+    const contentType = upstream.headers.get('content-type')
+    if (contentType) responseHeaders['Content-Type'] = contentType
+    clientResponse.writeHead(upstream.status, responseHeaders)
+    if (clientRequest.method === 'HEAD' || upstream.status === 204) {
+        clientResponse.end()
+        return
+    }
+    clientResponse.end(Buffer.from(await upstream.arrayBuffer()))
+}
+
 function injectArticleSeo(html, article) {
     const title = `${article.title} | Recs`
     const description = plainText(article.content).slice(0, 155)
@@ -83,6 +105,16 @@ createServer(async (request, response) => {
         }
         if (requestUrl.pathname.startsWith('/content-api/')) {
             const apiPath = requestUrl.pathname.replace(/^\/content-api/, '/api') + requestUrl.search
+            if (request.method !== 'GET' && request.method !== 'HEAD') {
+                try {
+                    await proxyApiRequest(request, response, apiPath)
+                } catch (error) {
+                    console.error('Article API mutation unavailable:', error)
+                    response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+                    response.end(JSON.stringify({ detail: 'Article action is temporarily unavailable.' }))
+                }
+                return
+            }
             try {
                 const body = JSON.stringify(await getApi(apiPath))
                 response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' })

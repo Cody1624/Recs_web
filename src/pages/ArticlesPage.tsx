@@ -36,18 +36,17 @@ export default function ArticlesPage() {
 
     return <div className="articles-page">
         <Seo title="Restaurant Reviews and Food Guides | Recs Philippines" description="Read restaurant reviews, dining news, and practical food guides for Manila and across the Philippines." path={page === 1 ? "/articles" : `/articles?page=${page}`} />
-        <header className="page-hero"><p className="section-kicker">The Recs edit</p><h1>Eat around.<br /><em>Pass it on.</em></h1><p>Restaurant reviews, neighborhood guides, and strong opinions on where to eat in the Philippines.</p></header>
         {loading && <ArticleSkeleton />}
         {!loading && error && <section className="article-status"><span>Could not load the table.</span><h2>{error}</h2><button onClick={() => window.location.reload()}>Try again</button></section>}
         {!loading && !error && featured && page === 1 && <section className="featured-article">
-            <Link to={`/articles/${featured.slug}`} className="featured-art"><img src={featured.image} alt="" width="960" height="660" fetchPriority="high" decoding="async" /><i>Latest story</i></Link>
-            <div><p className="section-kicker">By {featured.author} / {formatDate(featured.created_at)}</p><h2>{featured.title}</h2><p>Fresh from the Recs editorial desk. Read the full review, see the dishes, and add another place to your list.</p><Link to={`/articles/${featured.slug}`} className="text-link">Read the story <span>-&gt;</span></Link></div>
+            <Link to={`/articles/${featured.slug}`} className="featured-art"><img src={featured.image} alt="" width="1040" height="700" fetchPriority="high" decoding="async" /><i>Food</i></Link>
+            <div><p className="section-kicker">Latest story</p><h2><Link to={`/articles/${featured.slug}`}>{featured.title}</Link></h2><p>By {featured.author} / {formatDate(featured.created_at)}</p><Link to={`/articles/${featured.slug}`} className="text-link">Read the story <span>-&gt;</span></Link></div>
         </section>}
         {!loading && !error && <>
-            <section className="articles-toolbar"><p>{data?.count ?? 0} stories from across the Philippines</p><span>Page {page}</span></section>
+            <section className="articles-toolbar"><p>{data?.count ?? 0} stories</p><div><Link to="/articles/manage">Manage articles</Link><span>Page {page}</span></div></section>
             <section className="article-grid" id="all-articles">{articles?.map((article, index) => <article key={article.id}>
                 <Link to={`/articles/${article.slug}`} className="article-art"><img src={article.image} alt="" loading="lazy" decoding="async" width="640" height="440" /><b>{String((page - 1) * 10 + index + (page === 1 ? 2 : 1)).padStart(2, '0')}</b></Link>
-                <p>By {article.author} / {formatDate(article.created_at)}</p><h3><Link to={`/articles/${article.slug}`}>{article.title}</Link></h3><Link to={`/articles/${article.slug}`}>Read more <span>-&gt;</span></Link>
+                <p>Food</p><h3><Link to={`/articles/${article.slug}`}>{article.title}</Link></h3><small>By {article.author} / {formatDate(article.created_at)}</small>
             </article>)}</section>
             <nav className="article-pagination" aria-label="Article pages"><button disabled={!data?.previous} onClick={() => changePage(page - 1)}>&lt;- Newer</button><span>{page} / {Math.ceil((data?.count ?? 0) / 10)}</span><button disabled={!data?.next} onClick={() => changePage(page + 1)}>Older -&gt;</button></nav>
         </>}

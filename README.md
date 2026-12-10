@@ -101,6 +101,6 @@ gcloud run deploy recs \
 - TypeScript strict mode is enabled for type safety
 
 
-docker build -t recs . `
-; docker tag recs asia-east2-docker.pkg.dev/remyeats/remy-repo/recs2 `
-; docker push asia-east2-docker.pkg.dev/remyeats/remy-repo/recs2
+docker build -t app . `
+; docker tag app asia-east2-docker.pkg.dev/remyeats/remy-repo/app `
+; docker push asia-east2-docker.pkg.dev/remyeats/remy-repo/app
