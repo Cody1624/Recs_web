@@ -9,13 +9,17 @@ const place = {
   score: 8.5,
   reviews: 60,
 };
-test('nearby scopes before slicing, with an explicit wider fallback', () => {
+test('nearby scopes before slicing, without widening the radius', () => {
   const pool = [place, { ...place, id: 2, coords: [14.65, 121.05] }];
   const close = rankPlaces(pool, [14.55, 121.02]);
   assert.equal(close.nearby, true);
   assert.equal(close.results.length, 1);
   assert.equal(close.results[0].km, 0);
-  assert.equal(rankPlaces(pool, [14.8, 121.04]).nearby, false);
+  assert.deepEqual(rankPlaces(pool, [14.8, 121.04]).results, []);
+  const edge = [1499, 1501].map(id => ({
+    ...place, id, coords: [14.55 + id / 111195, 121.02],
+  }));
+  assert.deepEqual(rankPlaces(edge, place.coords, 5000).results.map(r => r.id), [1499]);
 });
 test('protect first screen from sparse ratings and repeated brands', () => {
   const pool = [

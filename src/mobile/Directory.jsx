@@ -12,6 +12,7 @@ const params = new URLSearchParams(location.search);
 for (const [key, value] of [...params]) if (!value.trim()) params.delete(key);
 const fields = {
   mall: 'Malls',
+  brand: 'Brands',
   city: 'Cities',
   area: 'Neighborhoods',
   cuisine: 'Cuisines',
@@ -347,7 +348,7 @@ function GuideCards({ guides = [] }) {
 function BrowseGuides() {
   const { data, error } = useData('discovery/');
   const guides = useData('public/guides/').data;
-  const [field, change] = useState('mall');
+  const [field, change] = useState(params.get('browse') === 'brand' ? 'brand' : 'mall');
   const [term, set] = useState('');
   const labels = data?.occasion_labels || {};
   const label = (value) =>
@@ -435,6 +436,7 @@ function Row({ spot: s, number }) {
         </div>
         <div>
           <strong>{s.name}</strong>
+          {params.has('brand') && s.address && <p>{s.address}</p>}
           <p>
             {[s.wing || s.mall || s.area, s.floor, s.city]
               .filter(Boolean)
@@ -777,13 +779,13 @@ function Discover() {
     home ? 'discovery/' : 'discovery/?sort=discovery&' + params,
   );
   const mall = params.size === 1 ? params.get('mall') : null;
+  const [point, locate] = useState(null);
   const shortlist = useData(
-    home || mall ? 'public/shortlist/' + (mall ? '?' + params : '') : null,
+    home || mall ? 'public/shortlist/' + (mall ? '?' + params : point ? '?nearby=1' : '') : null,
   );
   const fallback = useData(
     (home || mall) && shortlist.error ? 'restaurants/map-search/' : null,
   );
-  const [point, locate] = useState(null);
   const [message, notify] = useState('');
   const [waiting, wait] = useState(false);
   function nearby() {
@@ -825,7 +827,7 @@ function Discover() {
       shortlist.data?.results ||
       (fallback.data && mapPool(fallback.data.restaurants, branchIndex));
     return rows
-      ? rankPlaces(mall ? rows.filter((row) => row.mall === mall) : rows, point)
+      ? rankPlaces(mall ? rows.filter((row) => row.mall === mall) : rows, point, shortlist.data?.nearby_radius_m)
       : null;
   }, [shortlist.data, fallback.data, point, mall]);
   const [ranked, rotate] = useRotation(pool);
@@ -876,7 +878,7 @@ function Discover() {
   return (
     <>
       <div className="rx-section">
-        <h1>{home && ranked?.nearby ? 'Within 5 km' : 'Where to eat'}</h1>
+        <h1>{home && ranked?.nearby ? 'Within 1.5 km' : 'Where to eat'}</h1>
         {home ? (
           <button className="nearby" disabled={waiting} onClick={nearby}>
             <Icon name="target" size={17} />
@@ -894,8 +896,8 @@ function Discover() {
           {(message || point) && (
             <p className="rank-note" role="status">
               {message ||
-                (point && ranked && !ranked.nearby
-                  ? 'No matches within 5 km. Showing wider results.'
+                (point && ranked && !ranked.results.length
+                  ? 'No qualifying spots within 1.5 km. Clear location to explore Metro Manila.'
                   : point
                     ? 'Rated by diners · straight-line distance'
                     : '')}
@@ -908,6 +910,7 @@ function Discover() {
                 {title}
               </a>
             ))}
+            <a href="/guides?browse=brand">Browse brands</a>
             <a href="/guides">All guides →</a>
           </div>
           <GuideCards guides={guides?.results.slice(0, 4)} />
@@ -926,7 +929,7 @@ function Discover() {
       )}
       {!data ? (
         <Status error={error} />
-      ) : (
+      ) : point && !data.results.length ? null : (
         <>
           <div className="rx-section">
             <h2>

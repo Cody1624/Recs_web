@@ -12,7 +12,7 @@ export function mapPool(rows, index) {
     };
   });
 }
-export function rankPlaces(pool, point) {
+export function rankPlaces(pool, point, radiusMeters = 1500) {
   const candidates = [];
   for (const r of pool) {
     const [lat, lng] = r.coords || [];
@@ -23,13 +23,15 @@ export function rankPlaces(pool, point) {
       !(r.reviews >= 3)
     )
       continue;
-    const km = point
-      ? 111.195 *
-        Math.hypot(
-          lat - point[0],
-          (lng - point[1]) * Math.cos((point[0] * Math.PI) / 180),
-        )
-      : null;
+    let km = null;
+    if (point) {
+      const rad = Math.PI / 180;
+      const h = Math.sin((lat - point[0]) * rad / 2) ** 2 +
+        Math.cos(lat * rad) * Math.cos(point[0] * rad) *
+        Math.sin((lng - point[1]) * rad / 2) ** 2;
+      km = 12742 * Math.asin(Math.sqrt(h));
+      if (!(km * 1000 <= Math.min(1500, radiusMeters))) continue;
+    }
     const count = r.diners || r.reviews;
     // Shrink low-volume ratings towards 7.5. Favor nearby options without rewarding proximity alone.
     const quality = (r.score * count + 7.5 * 15) / (count + 15);
@@ -43,8 +45,7 @@ export function rankPlaces(pool, point) {
     candidates.push({ ...r, km, rank });
   }
   candidates.sort((a, b) => b.rank - a.rank || a.id - b.id);
-  const within = point ? candidates.filter((r) => r.km <= 5) : candidates;
-  const matches = within.length ? within : candidates;
+  const matches = candidates;
   const groups = new Set(),
     first = [],
     rest = [];
@@ -57,7 +58,7 @@ export function rankPlaces(pool, point) {
   return {
     results: [...first, ...rest].slice(0, 12),
     total: matches.length,
-    nearby: Boolean(point && within.length),
+    nearby: Boolean(point),
   };
 }
 

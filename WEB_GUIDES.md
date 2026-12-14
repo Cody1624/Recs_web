@@ -31,7 +31,7 @@ Before a high-traffic launch, provision a suitable production map tile service. 
 
 ## Location and branches
 
-The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner volume, editorial notes, availability of photos and budget, and distance after consent. The 5 km radius uses straight-line distance. Showing different brands first preserves variety. Review counts and average scores remain unmodified.
+The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner volume, editorial notes, availability of photos and budget, and distance after consent. Near me uses a strict 1.5 km straight-line radius. Coordinates stay in the browser. Empty searches remain empty until the reader clears location. Browse brands at /guides?browse=brand. Showing different brands first preserves variety. Review counts and average scores remain unmodified.
 
 When the new endpoint is unavailable, restaurants/map-search/ supplies live scores and coordinates. The older endpoint lacks open status, slugs, photos and budgets. A transitional public discovery snapshot in src/mobile/branchIndex.json provides metadata for 36 matching IDs and names. Other legacy results link to a name search. Retire the snapshot after Django deployment. The new endpoint excludes closed locations and supplies current branch-level data.
 

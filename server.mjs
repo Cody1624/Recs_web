@@ -161,7 +161,7 @@ createServer(async (request, response) => {
             const label = pathname === '/articles' ? 'Food stories from Remy Eats' :
                 pathname === '/guides' ? 'Metro Manila dining guides' :
                 pathname.split('/')[2]?.replaceAll('-', ' ') ||
-                ['mall','area','city','cuisine','budget'].map(key => requestUrl.searchParams.get(key)).find(Boolean)
+                ['brand','mall','area','city','cuisine','budget'].map(key => requestUrl.searchParams.get(key)).find(Boolean)
             const title = escapeHtml(label ? `${label} | Recs` : 'Where to eat in Metro Manila | Recs')
             const canonical = escapeHtml(siteUrl + requestUrl.pathname + requestUrl.search)
             body = Buffer.from(body.toString()
