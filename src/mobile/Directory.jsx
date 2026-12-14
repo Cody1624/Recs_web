@@ -1,3 +1,4 @@
+import { sentiment } from './feedback.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { useRotation } from './rotation.js';
@@ -777,8 +778,64 @@ function Outlets({ locations, current }) {
     </section>
   );
 }
+function Reviewer({ review }) {
+  const [broken, fail] = useState(false);
+  const name = review.username?.trim();
+  return (
+    <header className="review-author">
+      {review.profile_picture && !broken ? (
+        <img
+          src={review.profile_picture}
+          loading="lazy"
+          alt=""
+          onError={() => fail(true)}
+        />
+      ) : (
+        <span aria-hidden="true">{name?.[0]?.toUpperCase() || 'R'}</span>
+      )}
+      <div>
+        <strong>{name ? '@' + name : 'Recs diner'}</strong>
+        <small>
+          {['', 'Recommend', 'Mid', 'Skip'][review.review_choice] || 'Reviewed'}{' '}
+          · {date(review.review_date)}
+        </small>
+      </div>
+    </header>
+  );
+}
+function FeedbackSummary({ score }) {
+  return (
+    <section id="feedback">
+      <h2>Diner feedback</h2>
+      {score.total ? (
+        <div className="vote-summary">
+          <div>
+            <strong>{score.percent}% dig it</strong>
+            <p>{score.total.toLocaleString()} votes</p>
+          </div>
+          <div className="vote-breakdown">
+            <div className="vote-bars" aria-hidden="true">
+              {score.counts.map((n, i) => (
+                <i key={i} style={{ width: (n / score.total) * 100 + '%' }} />
+              ))}
+            </div>
+            <div className="vote-key">
+              {['recommend', 'mid', 'skip'].map((text, i) => (
+                <span key={text}>
+                  <b>{score.counts[i]}</b> {text}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p>No votes yet</p>
+      )}
+    </section>
+  );
+}
 function Branch() {
-  const [shown, more] = useState(4);
+  const [shown, more] = useState(6);
   const { data: r, error } = useData('public/restaurants/' + slug + '/');
   const { data: reading, error: readingError } = useData(
     'public/reading/' + slug + '/',
@@ -801,7 +858,7 @@ function Branch() {
   }
   const photos = Array.from(byUrl.values());
   const multiple = reading?.locations?.length > 1;
-  const votes = r.review_choice_counts;
+  const score = sentiment(r.review_choice_counts);
   const reviews = r.reviews.filter((review) => review.notes?.trim());
   return (
     <>
@@ -819,27 +876,38 @@ function Branch() {
               'Restaurant'}
           </small>
           <h1>{r.restaurant_name}</h1>
-          <p>{r.address}</p>
-          <a className="vote-line" href="#feedback">
-            {votes[1]} recommend · {votes[2]} mid · {votes[3]} skip
-          </a>
-
-          <div className="pills">
-            {s?.meal_php ? (
-              <strong>₱{s.meal_php} / person</strong>
-            ) : (
-              r.price && <a href={link('budget', r.price)}>{price(r.price)}</a>
-            )}
-            {s?.mall && <a href={link('mall', s.mall)}>{s.mall}</a>}
+          <div className="branch-facts">
             {s?.cuisines.map((c) => (
-              <a href={link('cuisine', c)} key={c}>
+              <a key={c} href={link('cuisine', c)}>
                 {c}
               </a>
             ))}
-            {r.tags.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
+            {s?.meal_php ? (
+              <span>₱{s.meal_php.toLocaleString()} per person</span>
+            ) : (
+              r.price && (
+                <a href={link('budget', r.price)}>
+                  {price(r.price)} per person
+                </a>
+              )
+            )}
           </div>
+          <p className="street">{r.address}</p>
+          {!!score.total && (
+            <a className="vote-line" href="#feedback">
+              <strong>{score.percent}% dig it</strong> ·{' '}
+              {score.total.toLocaleString()} votes{' '}
+              <Icon name="next" size={14} />
+            </a>
+          )}
+          {(s?.mall || r.tags.length > 0) && (
+            <div className="amenities">
+              {s?.mall && <a href={link('mall', s.mall)}>{s.mall}</a>}
+              {r.tags.map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+            </div>
+          )}
           {s && <Notes spot={s} />}
           <a
             className="branch-link"
@@ -883,21 +951,12 @@ function Branch() {
           <Stories items={reading.stories} />
         </>
       )}
-      <div id="feedback">
-        <Heading>Diner feedback</Heading>
-      </div>
-      <p>
-        {votes[1]} recommend · {votes[2]} mid · {votes[3]} skip
-      </p>
+      <FeedbackSummary score={score} />
       <div className="feedback">
         {reviews.slice(0, shown).map((review, i) => (
           <article key={i}>
-            <small>
-              {['', 'Recommend', 'Mid', 'Skip'][review.review_choice]} ·{' '}
-              {date(review.review_date)}
-            </small>
+            <Reviewer review={review} />
             <p>{review.notes}</p>
-            <p>@{review.username}</p>
           </article>
         ))}
       </div>
@@ -994,13 +1053,12 @@ function Finder({ data }) {
     </form>
   );
 }
-function Discover() {
+function Discover({ point, message }) {
   const home = !params.size;
   const directory = useData(
     home ? 'discovery/' : 'discovery/?sort=discovery&' + params,
   );
   const mall = params.size === 1 ? params.get('mall') : null;
-  const [point, locate] = useState(null);
   const shortlist = useData(
     home || mall
       ? 'public/shortlist/' + (mall ? '?' + params : point ? '?nearby=1' : '')
@@ -1009,42 +1067,6 @@ function Discover() {
   const fallback = useData(
     (home || mall) && shortlist.error ? 'restaurants/map-search/' : null,
   );
-  const [message, notify] = useState('');
-  const [waiting, wait] = useState(false);
-  function nearby() {
-    if (point) {
-      locate(null);
-      notify('');
-      return;
-    }
-    const fail = () => {
-      wait(false);
-      notify('Location unavailable. Choose a mall or district below.');
-    };
-    if (!navigator.geolocation) return fail();
-    wait(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        wait(false);
-        const { latitude, longitude } = coords;
-        if (
-          latitude < 14.25 ||
-          latitude > 14.9 ||
-          longitude < 120.8 ||
-          longitude > 121.3
-        ) {
-          notify(
-            'Coverage is limited to Metro Manila. Choose a neighborhood below.',
-          );
-          return;
-        }
-        locate([latitude, longitude]);
-        notify('');
-      },
-      fail,
-      { timeout: 9000, maximumAge: 0 },
-    );
-  }
   const pool = useMemo(() => {
     const rows =
       shortlist.data?.results ||
@@ -1128,32 +1150,24 @@ function Discover() {
           : data?.occasion_labels?.[value] || value;
   return (
     <>
-      <div className="rx-section">
-        <h1>{home && point ? 'Within 2 km' : 'Where to eat'}</h1>
-        {home ? (
-          <button className="nearby" disabled={waiting} onClick={nearby}>
-            <Icon name="target" size={17} />
-            {waiting ? 'Locating…' : point ? 'Clear location' : 'Near me'}
-          </button>
-        ) : (
+      {!home && (
+        <div className="rx-section">
+          <h1>Where to eat</h1>
           <a href="/guides">
             All guides <Icon name="next" size={14} />
           </a>
-        )}
-      </div>
+        </div>
+      )}
       {mall && carousel}
       {home && (
         <>
-          {
+          <h1 className="screen-only">Where to eat in Metro Manila</h1>
+          {(message || (point && ranked && !ranked.results.length)) && (
             <p className="rank-note" role="status">
               {message ||
-                (point && ranked && !ranked.results.length
-                  ? 'No qualifying spots within 2 km. Clear location to explore Makati.'
-                  : point
-                    ? 'Rated by diners · straight-line distance'
-                    : 'Within 5 km of Ayala Triangle, Makati')}
+                'No qualifying spots within 2 km. Clear location to explore Makati.'}
             </p>
-          }
+          )}
           {!pool && !error ? <Skeleton /> : carousel}
           <div className="pills shortcuts">
             <a href="/guides?browse=brand">Brands</a>
@@ -1235,6 +1249,44 @@ function Discover() {
   );
 }
 export default function Directory() {
+  const [point, locate] = useState(null);
+  const [message, notify] = useState('');
+  const [waiting, wait] = useState(false);
+  function nearby() {
+    if (point) {
+      locate(null);
+      notify('');
+      return;
+    }
+    const fail = () => {
+      wait(false);
+      notify('Location unavailable. Choose a mall or district below.');
+    };
+    if (!navigator.geolocation) return fail();
+    wait(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        wait(false);
+        const { latitude, longitude } = coords;
+        if (
+          latitude < 14.25 ||
+          latitude > 14.9 ||
+          longitude < 120.8 ||
+          longitude > 121.3
+        ) {
+          notify(
+            'Coverage is limited to Metro Manila. Choose a neighborhood below.',
+          );
+          return;
+        }
+        locate([latitude, longitude]);
+        notify('');
+      },
+      fail,
+      { timeout: 9000, maximumAge: 0 },
+    );
+  }
+
   useEffect(() => {
     const node = document.querySelector('main');
     const update = () => {
@@ -1253,10 +1305,28 @@ export default function Directory() {
         <a className="rx-logo" href="/">
           recs
         </a>
-        <span className="rx-city">
-          <Icon name="pin" size={16} />
-          Metro Manila
-        </span>
+        {!route && !params.size ? (
+          <button
+            className="rx-city location-toggle"
+            onClick={nearby}
+            disabled={waiting}
+            aria-label={
+              point
+                ? 'Clear location and return to Makati'
+                : 'Near me · use my location'
+            }
+            title={point ? 'Clear location' : 'Use my location'}
+          >
+            <Icon name="target" size={16} />
+            {waiting ? 'Locating…' : point ? 'Near me · 2 km' : 'Makati · 5 km'}
+            <Icon name={point ? 'close' : 'next'} size={13} />
+          </button>
+        ) : (
+          <span className="rx-city">
+            <Icon name="pin" size={16} />
+            Metro Manila
+          </span>
+        )}
         <a className="rx-city" href="/download">
           Get the app
         </a>
@@ -1295,7 +1365,7 @@ export default function Directory() {
         ) : route === 'restaurant' && slug ? (
           <Branch />
         ) : (
-          <Discover />
+          <Discover point={point} message={message} />
         )}
       </main>
       <footer>
