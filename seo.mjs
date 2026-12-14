@@ -356,7 +356,8 @@ export async function pageFor(url, api) {
     (x) => x.toLowerCase() === v.toLowerCase(),
   );
   if (!canonical) return { noindex: true, title: 'Restaurant search' };
-  const title = guideTitle(k, canonical);
+  const city = k === 'mall' && data.mall_locations?.[canonical]?.city;
+  const title = guideTitle(k, canonical) + (city ? ', ' + city : '');
   return {
     path: guidePath(k, canonical),
     title,

@@ -377,6 +377,73 @@ function GuideCards({ guides = [] }) {
     </>
   ) : null;
 }
+const mallSearch = (text) =>
+  text
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+function MallDirectory({ options, locations }) {
+  const [city, choose] = useState('');
+  useEffect(() => {
+    if (location.hash === '#mall-directory')
+      document.getElementById('mall-directory')?.scrollIntoView();
+  }, []);
+  const groups = new Map();
+  for (const item of options) {
+    const key = locations[item[0]]?.city || 'Other locations';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const cities = [...groups.keys()].sort(
+    (a, b) =>
+      Number(a === 'Other locations') - Number(b === 'Other locations') ||
+      a.localeCompare(b),
+  );
+  const selected = groups.has(city) ? city : '';
+  return (
+    <>
+      {cities.length > 1 && (
+        <label className="mall-selector">
+          Browse by city
+          <select value={selected} onChange={(e) => choose(e.target.value)}>
+            <option value="">All cities</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c} ({groups.get(c).length})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {cities
+        .filter((c) => !selected || selected === c)
+        .map((c) => (
+          <section className="mall-city" key={c}>
+            <h3>{c}</h3>
+            <div className="guide-index">
+              {groups.get(c).map(([value, count]) => (
+                <a href={link('mall', value)} key={value}>
+                  <strong>{value}</strong>
+                  <small>
+                    {count.toLocaleString()} {count === 1 ? 'spot' : 'spots'}
+                  </small>
+                  <Icon name="next" size={16} />
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      <p className="rank-note">
+        Mall locations from Recs and{' '}
+        <a href="https://www.openstreetmap.org/copyright">
+          © OpenStreetMap contributors
+        </a>
+      </p>
+    </>
+  );
+}
+
 function BrowseGuides() {
   const { data, error } = useData('discovery/');
   const guides = useData('public/guides/').data;
@@ -388,7 +455,13 @@ function BrowseGuides() {
   const label = (value) =>
     field === 'budget' ? price(value) : labels[value] || value;
   const options = Object.entries(data?.facets[field] || {}).filter(([value]) =>
-    label(value).toLowerCase().includes(term.toLowerCase()),
+    field === 'mall'
+      ? [
+          value,
+          data.mall_locations?.[value]?.city || '',
+          ...(data.mall_locations?.[value]?.aliases || []),
+        ].some((text) => mallSearch(text).includes(mallSearch(term)))
+      : label(value).toLowerCase().includes(term.toLowerCase()),
   );
   return (
     <>
@@ -417,11 +490,15 @@ function BrowseGuides() {
                 </button>
               ))}
           </div>
-          <label className="rx-query">
+          <label className="rx-query" id="mall-directory">
             <Icon name="search" size={18} />
             <input
               type="search"
-              placeholder={'Find ' + fields[field].toLowerCase()}
+              placeholder={
+                field === 'mall'
+                  ? 'Find a mall or city'
+                  : 'Find ' + fields[field].toLowerCase()
+              }
               aria-label="Filter guides"
               value={term}
               onChange={(e) => set(e.target.value)}
@@ -430,15 +507,22 @@ function BrowseGuides() {
           <Heading>
             {fields[field]} · {options.length}
           </Heading>
-          <div className="guide-index">
-            {options.map(([value, count]) => (
-              <a href={link(field, value)} key={value}>
-                <strong>{label(value)}</strong>
-                <small>{count.toLocaleString()} spots</small>
-                <Icon name="next" size={16} />
-              </a>
-            ))}
-          </div>
+          {field === 'mall' ? (
+            <MallDirectory
+              options={options}
+              locations={data.mall_locations || {}}
+            />
+          ) : (
+            <div className="guide-index">
+              {options.map(([value, count]) => (
+                <a href={link(field, value)} key={value}>
+                  <strong>{label(value)}</strong>
+                  <small>{count.toLocaleString()} spots</small>
+                  <Icon name="next" size={16} />
+                </a>
+              ))}
+            </div>
+          )}
           {!options.length && <p>No matches. Try a shorter search.</p>}
         </>
       )}
@@ -1281,6 +1365,30 @@ function Discover({ point, message }) {
         </div>
       )}
       {answer && <p className="rank-note">{answer}</p>}
+      {mall && data?.mall_locations?.[mall]?.coords && (
+        <p className="rank-note mall-point">
+          {data.mall_locations[mall].city}
+          <a
+            href={
+              'https://www.google.com/maps/search/?api=1&query=' +
+              data.mall_locations[mall].coords.join(',')
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            View mall on map ↗
+          </a>
+          <small>
+            {data.mall_locations[mall].source === 'Recs' ? (
+              'Approximate center from Recs'
+            ) : (
+              <a href="https://www.openstreetmap.org/copyright">
+                © OpenStreetMap contributors
+              </a>
+            )}
+          </small>
+        </p>
+      )}
       {mall && carousel}
       {home && (
         <>
@@ -1293,6 +1401,7 @@ function Discover({ point, message }) {
           )}
           {!pool && !error ? <Skeleton /> : carousel}
           <div className="pills shortcuts">
+            <a href="/guides#mall-directory">Malls</a>
             <a href="/guides?browse=brand">Brands</a>
             {leadCards.map(([title, field, value]) => (
               <a key={title} href={link(field, value)}>

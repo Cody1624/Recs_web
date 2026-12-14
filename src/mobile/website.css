@@ -1171,3 +1171,36 @@
     font-size: 14px;
   }
 }
+#mall-directory {
+  scroll-margin-top: 112px;
+}
+.mall-selector,
+.mall-point {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mall-selector select {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: inherit;
+  font: inherit;
+}
+.mall-city h3 {
+  margin: 26px 0 0;
+  font-size: 19px;
+  color: var(--accent);
+}
+.mall-point > a {
+  color: var(--accent);
+}
+.mall-point small {
+  font-weight: 500;
+  margin-left: auto;
+}
