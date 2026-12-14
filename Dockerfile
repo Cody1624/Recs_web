@@ -14,6 +14,8 @@ FROM node:20-alpine
 WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
-COPY server.mjs ./server.mjs
+COPY server.mjs seo.mjs ./
+COPY src/mobile/search.mjs src/mobile/ranking.js ./src/mobile/
+COPY package.json ./
 EXPOSE 3000
 CMD ["node", "server.mjs"]

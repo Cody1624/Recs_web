@@ -1,3 +1,10 @@
+import {
+  cleanParams,
+  comparison,
+  filteredTitle,
+  guideTitle,
+  guidePath as link,
+} from './search.mjs';
 import { sentiment } from './feedback.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import DOMPurify from 'dompurify';
@@ -10,8 +17,10 @@ import { rankPlaces, mapPool, MAKATI } from './ranking.js';
 import './website.css';
 
 const [, route, slug] = location.pathname.split('/');
-const params = new URLSearchParams(location.search);
-for (const [key, value] of [...params]) if (!value.trim()) params.delete(key);
+const params = cleanParams(new URLSearchParams(location.search));
+const initial = JSON.parse(
+  document.getElementById('recs-data')?.textContent || '{}',
+);
 const fields = {
   mall: 'Malls',
   brand: 'Brands',
@@ -28,7 +37,7 @@ const date = (value) =>
     day: 'numeric',
     year: 'numeric',
   });
-const link = (field, value) => '/?' + new URLSearchParams({ [field]: value });
+
 const price = (band) =>
   band === '<200' ? 'Under ₱200' : '₱' + band.replace('-', '–');
 const spotLink = (s) =>
@@ -92,7 +101,7 @@ const api = '/content-api/';
 function useData(path) {
   const [state, set] = useState({});
   useEffect(() => {
-    if (!path) return;
+    if (!path || initial[path]) return;
     const controller = new AbortController();
     fetch(api + path, { signal: controller.signal })
       .then(async (response) => {
@@ -105,7 +114,11 @@ function useData(path) {
       });
     return () => controller.abort();
   }, [path]);
-  return state.path === path ? state : {};
+  return initial[path]
+    ? { data: initial[path] }
+    : state.path === path
+      ? state
+      : {};
 }
 function Status({ error }) {
   return error ? (
@@ -214,10 +227,14 @@ function Pager({ page, prev, next }) {
   ) : null;
 }
 function Magazine() {
-  const { data, error } = useData('articles/?' + params);
+  const { data, error } = useData(
+    'articles/?' + (params.toString() || 'page=1'),
+  );
   return (
     <>
-      <Heading>Stories from Remy Eats</Heading>
+      <div className="rx-section">
+        <h1>Metro Manila food stories</h1>
+      </div>
       <StorySearch />
       {!data ? (
         <Status error={error} />
@@ -842,7 +859,7 @@ function FeedbackSummary({ score }) {
 }
 function Branch() {
   const [shown, more] = useState(6);
-  const { data: r, error } = useData('public/restaurants/' + slug + '/');
+  const { data: summary, error } = useData('public/restaurants/' + slug + '/');
   const { data: reading, error: readingError } = useData(
     'public/reading/' + slug + '/',
   );
@@ -853,7 +870,15 @@ function Branch() {
   }, [reading]);
   if (reading?.canonical_slug || (!reading && !readingError && !error))
     return <Status />;
-  if (!r) return <Status error={error} />;
+  if (!summary && !s) return <Status error={error} />;
+  const r = summary || {
+    restaurant_name: s.name,
+    price: s.budget,
+    address: s.address,
+    photos: [],
+    reviews: [],
+    tags: [],
+  };
   const byUrl = new Map();
   for (const item of [
     ...(reading?.gallery || []),
@@ -941,6 +966,17 @@ function Branch() {
           )}
         </div>
       </div>
+      {s && (
+        <div className="pills">
+          {['mall', 'area', 'city']
+            .filter((k) => s[k])
+            .map((k) => (
+              <a key={k} href={link(k, s[k])}>
+                {guideTitle(k, s[k])}
+              </a>
+            ))}
+        </div>
+      )}
       <GuideCards guides={reading?.guides} />
       {!!reading?.stories?.length && (
         <>
@@ -948,7 +984,13 @@ function Branch() {
           <Stories items={reading.stories} />
         </>
       )}
-      <FeedbackSummary score={score} />
+      {summary ? (
+        <FeedbackSummary score={score} />
+      ) : error ? (
+        <p>Diner feedback is temporarily unavailable.</p>
+      ) : (
+        <Skeleton />
+      )}
       <div className="feedback">
         {reviews.slice(0, shown).map((review, i) => (
           <article key={i}>
@@ -1140,6 +1182,8 @@ function Discover({ point, message }) {
   const active = [...params].filter(
     ([k]) => !['page', 'all', 'sort'].includes(k),
   );
+  const answer =
+    data && active.length === 1 ? comparison(active[0][0], data.results) : '';
   const remove = (key) => {
     const q = new URLSearchParams(params);
     q.delete(key);
@@ -1158,12 +1202,13 @@ function Discover({ point, message }) {
     <>
       {!home && (
         <div className="rx-section">
-          <h1>Where to eat</h1>
+          <h1>{filteredTitle(params)}</h1>
           <a href="/guides">
             All guides <Icon name="next" size={14} />
           </a>
         </div>
       )}
+      {answer && <p className="rank-note">{answer}</p>}
       {mall && carousel}
       {home && (
         <>
@@ -1294,6 +1339,7 @@ export default function Directory() {
   }
 
   useEffect(() => {
+    if (document.getElementById('recs-data')) return;
     const node = document.querySelector('main');
     const update = () => {
       const title = (node.querySelector('h1') || node.querySelector('h2'))

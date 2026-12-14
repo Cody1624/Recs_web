@@ -24,7 +24,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ['server.mjs'],
+        files: ['server.mjs','seo.mjs','src/mobile/search.mjs'],
         languageOptions: { ecmaVersion: 2022, globals: globals.node },
     },
 )
