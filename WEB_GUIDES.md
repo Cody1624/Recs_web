@@ -1,0 +1,29 @@
+# Recs website and Remy publishing
+
+The website is browse-only for visitors. Discover starts with Greenbelt and links to the full Metro Manila directory. The four photo shortcuts are searches, never endorsements. The first five results and a map of the first page give visitors a starting point. Guide links and filters are shareable without a login.
+
+## Publishing from Django
+
+1. Apply network migration 0222 with the companion backend release. Existing Guide records stay off the public website by default.
+2. In Django admin, choose a Guide. Give it a stable slug, category, image and byline. Record hosted visits or paid partnerships in Disclosure. Reserve “Remy’s Top Picks” for a named editor’s selections.
+3. Link each entry to the exact restaurant branch. Add the reason to visit and the dishes to order. Confirm entry order before enabling Web published. The API uses entry ID order, skips closed or unlinked branches and keeps the first entry per branch.
+4. Use DiningProfile to record a checked meal price, floor, occasion and order. The search checks expire after 90 days. Only link a recipe article belonging to the same restaurant.
+5. Attach articles to a branch for reciprocal links. Older unlinked opening stories can offer a restaurant search. Search suggestions do not assert branch identity.
+6. Check the public guide, branch, article and map in a signed-out browser. Disable Web published to withdraw a guide. Regular directory and article responses can remain cached for five minutes.
+
+## API and rollout checks
+
+The Node service and Vite forward /content-api/ requests to the Remy /api/ routes. Run npm ci, npm run lint and npm run build. Run node server.mjs to test the production server.
+
+| Website | API | Expected result |
+| --- | --- | --- |
+| / | discovery/?mall=Greenbelt&sort=discovery | Checked recommendations first, then unique diners who publicly recommended each restaurant in the last 90 days. No paid ranking. |
+| /guides | discovery/ and public/guides/ | Live counts by mall, neighborhood, budget, city and cuisine. Occasions and floors appear when populated. |
+| /guides/{slug} | public/guides/{slug}/ | Published entries, editorial notes, disclosure and map |
+| /restaurant/{slug} | public/restaurants/{slug}/ and public/reading/{slug}/ | Directions, branch facts, related guides, articles, optional recipe and secondary public feedback |
+| /articles | articles/?search=ramen | Search all published stories and paginate |
+| /articles/{slug} | articles/{slug}/ | Sanitized article, share link, connected restaurant and further reading |
+
+The existing production API supports core discovery, public summaries and articles independently. Until the companion backend ships, published guide shelves and enriched branch context are absent and the previous directory order applies. A release does not publish the private guide archive or populate missing prices. Run the data quality refresh described in the backend discovery runbook after imports.
+
+Before a high-traffic launch, provision a suitable production map tile service. The current preview uses public OpenStreetMap tiles with attribution and a bundled central Manila fallback. Check the map, filters, story search and restaurant directions at phone and desktop widths. Keep the prototype at /preview separate from public navigation.

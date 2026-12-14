@@ -20,9 +20,10 @@ async function getApi(path, ttl = 300000) {
     const cached = apiCache.get(path)
     if (cached && cached.expires > Date.now()) return cached.value
     const response = await fetch(`${sourceUrl}${path}`, { headers: { Accept: 'application/json' } })
-    if (!response.ok) throw new Error(`Upstream ${response.status}`)
+    if (!response.ok) throw Object.assign(new Error(`Upstream ${response.status}`), { status: response.status })
     const value = await response.json()
-    apiCache.set(path, { value, expires: Date.now() + ttl })
+    if (apiCache.size >= 500) apiCache.delete(apiCache.keys().next().value)
+    if (ttl) apiCache.set(path, { value, expires: Date.now() + ttl })
     return value
 }
 
@@ -62,11 +63,16 @@ function injectArticleSeo(html, article) {
         .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${canonical}" />`)
         .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${escapeHtml(article.image)}" />`)
         .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${canonical}" />`)
-        .replace('</head>', `<meta property="article:published_time" content="${escapeHtml(article.created_at)}" /><script type="application/ld+json">${schema}</script></head>`)
+        .replace('</head>', `<meta property="article:published_time" content="${escapeHtml(article.created_at)}" /><script type="application/ld+json">${schema.replaceAll('<', '\\u003c')}</script></head>`)
 }
 
 async function sitemap() {
     const urls = [`${siteUrl}/`, `${siteUrl}/articles`, `${siteUrl}/download`, `${siteUrl}/app-privacy-policy`, `${siteUrl}/terms-of-service`]
+    urls.push(`${siteUrl}/guides`)
+    try {
+        const guides = await getApi('/api/public/guides/', 0)
+        guides.results.forEach(g => urls.push(`${siteUrl}/guides/${g.slug}`))
+    } catch { /* Discovery remains available during rollout. */ }
     let page = 1
     while (page <= 20) {
         const data = await getApi(`/api/articles/?page=${page}`, 3600000)
@@ -116,11 +122,17 @@ createServer(async (request, response) => {
                 return
             }
             try {
-                const body = JSON.stringify(await getApi(apiPath))
-                response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' })
+                const editorial = /^\/api\/public\/(guides|reading)\//.test(apiPath)
+                const body = JSON.stringify(await getApi(apiPath, editorial ? 0 : 300000))
+                response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': editorial ? 'no-store' : 'public, max-age=300, stale-while-revalidate=600' })
                 response.end(body)
             } catch (error) {
-                console.error('Article API unavailable:', error)
+                if ([400, 404, 429].includes(error.status)) {
+                    response.writeHead(error.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+                    response.end(JSON.stringify({detail:'Content unavailable'}))
+                    return
+                }
+                console.error('Content API unavailable:', error)
                 response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
                 response.end(JSON.stringify({ detail: 'Articles are temporarily unavailable.' }))
             }
@@ -145,6 +157,19 @@ createServer(async (request, response) => {
         try { if ((await stat(filePath)).isDirectory()) filePath = join(filePath, 'index.html') } catch { filePath = join(root, 'index.html') }
         let { body, br } = await staticFile(filePath)
         const isHtml = extname(filePath) === '.html'
+        if (isHtml && /^\/(guides|articles|restaurant|$)/.test(pathname)) {
+            const label = pathname === '/articles' ? 'Food stories from Remy Eats' :
+                pathname === '/guides' ? 'Metro Manila dining guides' :
+                pathname.split('/')[2]?.replaceAll('-', ' ') ||
+                ['mall','area','city','cuisine','budget'].map(key => requestUrl.searchParams.get(key)).find(Boolean)
+            const title = escapeHtml(label ? `${label} | Recs` : 'Where to eat in Metro Manila | Recs')
+            const canonical = escapeHtml(siteUrl + requestUrl.pathname + requestUrl.search)
+            body = Buffer.from(body.toString()
+                .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
+                .replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${title}" />`)
+                .replace(/<meta property="og:url"[^>]*>/, () => `<meta property="og:url" content="${canonical}" />`)
+                .replace(/<link rel="canonical"[^>]*>/, () => `<link rel="canonical" href="${canonical}" />`))
+        }
         const articleMatch = pathname.match(/^\/articles\/([^/]+)\/?$/)
         if (isHtml && articleMatch) {
             try { body = Buffer.from(injectArticleSeo(body.toString(), await getApi(`/api/articles/${encodeURIComponent(articleMatch[1])}/`))) } catch { /* Client renders the error state. */ }

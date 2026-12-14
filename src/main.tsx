@@ -1,7 +1,9 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 const App = React.lazy(() => {
-    if (location.pathname === '/') return import('./mobile/Directory.jsx')
+    const path = location.pathname.replace(/\/$/, '')
+    const publicPage = /^\/(guides|articles|restaurant)(\/[^/]+)?$/.test(path)
+    if (!path || (publicPage && path !== '/articles/manage')) return import('./mobile/Directory.jsx')
     if (location.pathname === '/preview') return import('./mobile/Recs.jsx')
     return import('./App')
 })

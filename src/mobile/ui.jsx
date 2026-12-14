@@ -85,32 +85,42 @@ function CityMap({ ids, open, layout, expanded = false, onExpand, locations }) {
     instance = useRef();
   const atlas = layout === 'atlas';
   useEffect(() => {
+    const wide = ids.some(
+      (id) => !L.latLngBounds(mapBounds).contains(locations[id].coords),
+    );
     const map = L.map(ref.current, {
       zoomControl: expanded,
       zoomSnap: 0.1,
-      minZoom: 11.5,
+      minZoom: wide ? 8 : 11.5,
       maxZoom: 16,
       scrollWheelZoom: false,
       dragging: expanded || !L.Browser.mobile,
-      maxBounds: mapBounds,
+      maxBounds: wide ? undefined : mapBounds,
       zoomAnimation: false,
     });
     instance.current = map;
     map.attributionControl.setPrefix(false);
-    L.imageOverlay('/assets/maps/light.webp', mapBounds, {
-      attribution: mapCredit,
-      alt: 'Metro Manila',
-    }).addTo(map);
+    if (wide || layout === 'finder')
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        zIndex: 2,
+        attribution: wide
+          ? '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          : '',
+      }).addTo(map);
+    if (!wide)
+      L.imageOverlay('/assets/maps/light.webp', mapBounds, {
+        pane: 'tilePane',
+        zIndex: 0,
+        attribution: mapCredit,
+        alt: 'Metro Manila',
+      }).addTo(map);
     const coords = ids.map((id) => locations[id].coords);
     function fit() {
       map.invalidateSize();
       map.fitBounds(coords, {
-        paddingTopLeft: [
-          atlas ? 45 : 32,
-          atlas ? 92 : layout === 'finder' ? 94 : 53,
-        ],
+        paddingTopLeft: [atlas ? 45 : 32, atlas ? 92 : 53],
         paddingBottomRight: [atlas ? 49 : 44, 34],
-        maxZoom: atlas ? 15 : 14.4,
+        maxZoom: layout === 'finder' ? 16 : 15,
         animate: false,
       });
     }
@@ -169,6 +179,13 @@ function CityMap({ ids, open, layout, expanded = false, onExpand, locations }) {
           }),
         }).addTo(markers);
         const element = marker.getElement();
+        if (
+          layout === 'finder' &&
+          ids.every(
+            (key) => locations[key].mall && locations[key].mall === p.mall,
+          )
+        )
+          label.style.display = 'none';
         element.append(label);
         labels.push({ label, element });
         element.setAttribute('aria-label', 'View ' + title);
@@ -251,7 +268,7 @@ function CityMap({ ids, open, layout, expanded = false, onExpand, locations }) {
   return (
     <section
       className={'map' + (expanded ? ' full' : '')}
-      aria-label="Map of recommendations"
+      aria-label="Restaurant locations"
     >
       <div className="canvas" ref={ref} />
       <button
