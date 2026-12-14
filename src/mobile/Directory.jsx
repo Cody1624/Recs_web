@@ -656,24 +656,30 @@ function FoodGallery({ items, name }) {
     return () => window.removeEventListener('keydown', keys);
   }, [active, step]);
   return (
-    <section className="gallery food">
-      <div className="food-grid">
-        {items.slice(0, count).map(({ url, dish, caption }, i) => (
-          <button
-            key={url}
-            onClick={() => select(i)}
-            aria-label={'Open photo ' + (i + 1) + ' of ' + items.length}
-          >
-            <Picture src={url} alt={dish || caption || name} priority={i < 3} />
-            {(dish || caption) && <span>{dish || caption}</span>}
+    <>
+      <section className="gallery food">
+        <div className="food-grid">
+          {items.slice(0, count).map(({ url, dish, caption }, i) => (
+            <button
+              key={url}
+              onClick={() => select(i)}
+              aria-label={'Open photo ' + (i + 1) + ' of ' + items.length}
+            >
+              <Picture
+                src={url}
+                alt={dish || caption || name}
+                priority={i < 3}
+              />
+              {(dish || caption) && <span>{dish || caption}</span>}
+            </button>
+          ))}
+        </div>
+        {count < items.length && (
+          <button className="branch-link" onClick={() => show((n) => n + 12)}>
+            Show more photos · {items.length - count} left <Icon name="next" />
           </button>
-        ))}
-      </div>
-      {count < items.length && (
-        <button className="branch-link" onClick={() => show((n) => n + 12)}>
-          Show more photos · {items.length - count} left <Icon name="next" />
-        </button>
-      )}
+        )}
+      </section>
       {labels.size > 0 && (
         <div className="photo-index">
           <h2>From diner photos</h2>
@@ -711,7 +717,7 @@ function FoodGallery({ items, name }) {
           </div>
         </Sheet>
       )}
-    </section>
+    </>
   );
 }
 function Outlets({ locations, current }) {
@@ -935,15 +941,6 @@ function Branch() {
           )}
         </div>
       </div>
-      {multiple ? (
-        <Outlets locations={reading.locations} current={s} />
-      ) : (
-        <BranchMap
-          name={r.restaurant_name}
-          address={r.address}
-          coords={s?.coords}
-        />
-      )}
       <GuideCards guides={reading?.guides} />
       {!!reading?.stories?.length && (
         <>
@@ -964,6 +961,15 @@ function Branch() {
         <button className="branch-link" onClick={() => more((n) => n + 6)}>
           Show more reviews · {reviews.length - shown} left <Icon name="next" />
         </button>
+      )}
+      {multiple ? (
+        <Outlets locations={reading.locations} current={s} />
+      ) : (
+        <BranchMap
+          name={r.restaurant_name}
+          address={r.address}
+          coords={s?.coords}
+        />
       )}
     </>
   );
