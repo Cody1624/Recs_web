@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
 export default function Header() {
@@ -7,15 +7,15 @@ export default function Header() {
 
     return (
         <header className="site-header">
-            <Link to="/" className="logo" onClick={close} aria-label="Recs home">
+            <a href="/" className="logo" onClick={close} aria-label="Recs home">
                 <span>r</span>recs
-            </Link>
+            </a>
             <button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle navigation">
                 <i />
                 <i />
             </button>
             <nav className={open ? 'nav-open' : ''}>
-                <NavLink to="/" onClick={close}>Home</NavLink>
+                <a href="/">Home</a>
                 <NavLink to="/articles" onClick={close}>Articles</NavLink>
                 <Link to="/download" className="nav-download" onClick={close}>Download Recs <span>-&gt;</span></Link>
             </nav>

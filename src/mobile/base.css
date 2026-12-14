@@ -1,0 +1,236 @@
+@font-face {
+  font-family: Manrope;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Space;
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --paper: white;
+  --line: #e9e9e7;
+  --outline: #ddd;
+  --muted: #636566;
+  --heading: Manrope, sans-serif;
+  --serif: Fraunces, Georgia, serif;
+  --accent: #ce3521;
+  color: #191916;
+  background: white;
+  font:
+    600 14px/1.45 Manrope,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+a,
+button,
+input {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+button {
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: left;
+}
+button:active {
+  opacity: 0.74;
+}
+:focus-visible {
+  outline: 3px solid #bd3020;
+  outline-offset: -3px;
+}
+h1,
+h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.85px;
+  line-height: 1.2;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.map,
+.directory {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px;
+  height: clamp(172px, 25svh, 232px);
+  background: #f2f3ef;
+}
+.canvas {
+  background: #f3f2ee;
+  font-family: inherit;
+}
+.canvas .leaflet-image-layer {
+  filter: saturate(2) contrast(1.12) brightness(0.97);
+}
+.canvas .leaflet-control-attribution {
+  font-size: 9px;
+}
+.float {
+  position: absolute;
+  z-index: 500;
+  right: 8px;
+  top: 8px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0002;
+}
+.full {
+  height: 67svh;
+}
+.pin {
+  margin: 4px auto;
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  border: 2px solid white;
+  color: white;
+  box-shadow: 0 2px 5px #0004;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 50% 6px;
+  transform: rotate(-45deg);
+}
+.pin b {
+  font: 800 15px Manrope;
+  transform: rotate(45deg);
+}
+.photo-pin {
+  height: 53px;
+  width: 53px;
+  border-radius: 50%;
+  margin: -13px -4px;
+  background-size: cover;
+  background-position: center;
+  transform: none;
+  border-width: 3px;
+}
+.photo-pin b {
+  position: absolute;
+  bottom: -4px;
+  left: -5px;
+  border: 2px solid white;
+  background: var(--accent);
+  border-radius: 50%;
+  width: 24px;
+  text-align: center;
+  font-size: 13px;
+  transform: none;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  background: white;
+  color: inherit;
+  border: none;
+  width: min(430px, 100%);
+  max-width: 100%;
+  border-radius: 20px 20px 0 0;
+  padding: 0;
+  margin: auto auto 0;
+  max-height: 90svh;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #15151466;
+}
+dialog section {
+  padding: 0 16px 24px;
+}
+dialog header {
+  position: sticky;
+  top: 0;
+  background: white;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  z-index: 2;
+}
+dialog p {
+  margin: 12px 0;
+  font-size: 15px;
+}
+dialog input {
+  width: 100%;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.spot span {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #ffffffed;
+  color: #25251f;
+  box-shadow: 0 1px 4px #0002;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pin.cluster {
+  background: #232421;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  margin-top: 1px;
+}
+.pin.cluster b {
+  font-size: 13px;
+}
+header {
+  display: flex;
+  align-items: center;
+  height: 52px;
+}
+footer {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}

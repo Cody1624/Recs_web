@@ -4,7 +4,7 @@ export default function Footer() {
     return (
         <footer className="site-footer">
             <div className="footer-top">
-                <Link to="/" className="logo logo-light"><span>r</span>recs</Link>
+                <a href="/" className="logo logo-light"><span>r</span>recs</a>
                 <p>Good food is better<br />with good people.</p>
                 <Link to="/download" className="footer-cta">Get the app <span>↗</span></Link>
             </div>

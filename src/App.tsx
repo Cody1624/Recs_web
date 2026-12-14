@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense } from 'react'
+import './index.css'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Header from '@components/Header'
 import Footer from '@components/Footer'
@@ -16,7 +17,7 @@ export default function App() {
     return <BrowserRouter>
         <Header />
         <main><Suspense fallback={<div className="route-loading" aria-label="Loading" />}><Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<HomePage />} />
             <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/articles/manage" element={<ArticleAdminPage />} />
             <Route path="/articles/:slug" element={<ArticleDetailPage />} />
