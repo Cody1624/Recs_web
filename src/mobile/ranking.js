@@ -1,0 +1,62 @@
+// Live map scores are used only while the richer shortlist endpoint is unavailable.
+export function mapPool(rows, index) {
+  return rows.map((r) => {
+    const details = index[r.id]?.name === r.name ? index[r.id] : {};
+    return {
+      ...details,
+      id: r.id,
+      name: r.name,
+      score: r.score,
+      reviews: r.reviews,
+      coords: [r.lat, r.lng],
+    };
+  });
+}
+export function rankPlaces(pool, point) {
+  const candidates = [];
+  for (const r of pool) {
+    const [lat, lng] = r.coords || [];
+    if (
+      !r.name?.trim() ||
+      !(lat > 14.25 && lat < 14.9 && lng > 120.8 && lng < 121.3) ||
+      !(r.score >= 7 && r.score <= 10) ||
+      !(r.reviews >= 3)
+    )
+      continue;
+    const km = point
+      ? 111.195 *
+        Math.hypot(
+          lat - point[0],
+          (lng - point[1]) * Math.cos((point[0] * Math.PI) / 180),
+        )
+      : null;
+    const count = r.diners || r.reviews;
+    // Shrink low-volume ratings towards 7.5. Favor nearby options without rewarding proximity alone.
+    const quality = (r.score * count + 7.5 * 15) / (count + 15);
+    const rank =
+      quality +
+      Math.min(0.35, Math.log1p(count) * 0.07) +
+      (r.recommendation ? 0.5 : 0) +
+      (r.image ? 0.17 : 0) +
+      (r.budget ? 0.08 : 0) -
+      (km === null ? 0 : 0.7 * Math.log1p(km));
+    candidates.push({ ...r, km, rank });
+  }
+  candidates.sort((a, b) => b.rank - a.rank || a.id - b.id);
+  const within = point ? candidates.filter((r) => r.km <= 5) : candidates;
+  const matches = within.length ? within : candidates;
+  const groups = new Set(),
+    first = [],
+    rest = [];
+  for (const r of matches) {
+    const key = (r.brand || r.name).trim().toLowerCase();
+    if (groups.has(key)) rest.push(r);
+    else first.push(r);
+    groups.add(key);
+  }
+  return {
+    results: [...first, ...rest].slice(0, 12),
+    total: matches.length,
+    nearby: Boolean(point && within.length),
+  };
+}

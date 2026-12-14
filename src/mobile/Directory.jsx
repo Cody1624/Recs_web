@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { CityMap, Icon, Sheet } from './ui.jsx';
-import { photo } from './catalog';
+import branchIndex from './branchIndex.json';
+import { rankPlaces, mapPool } from './ranking.js';
 import './website.css';
 
 const [, route, slug] = location.pathname.split('/');
@@ -25,7 +26,8 @@ const date = (value) =>
 const link = (field, value) => '/?' + new URLSearchParams({ [field]: value });
 const price = (band) =>
   band === '<200' ? 'Under ₱200' : '₱' + band.replace('-', '–');
-const spotLink = (s) => '/restaurant/' + encodeURIComponent(s.slug);
+const spotLink = (s) =>
+  s.slug ? '/restaurant/' + encodeURIComponent(s.slug) : link('q', s.name);
 const storyLink = (s) => '/articles/' + encodeURIComponent(s.slug);
 const guideLink = (s) => '/guides/' + encodeURIComponent(s.slug);
 const leadCards = [
@@ -34,6 +36,39 @@ const leadCards = [
   ['BGC', 'area', 'BGC', 'sushi'],
   ['Glorietta', 'mall', 'Glorietta', 'coffee'],
 ];
+function Rating({ spot }) {
+  if (!spot.score) return null;
+  return (
+    <span className="rating">
+      {spot.score.toFixed(1)}/10 · {spot.reviews} reviews
+      {spot.km != null ? ' · ' + spot.km.toFixed(1) + ' km' : ''}
+    </span>
+  );
+}
+function Highlights({ rows }) {
+  return (
+    <div className="highlights">
+      {rows.slice(0, 4).map((s) => (
+        <a key={s.id} href={spotLink(s)}>
+          <Picture src={s.image} priority />
+          <div>
+            <Rating spot={s} />
+            <strong>{s.name}</strong>
+            <p>
+              {[
+                s.area || s.mall || s.city,
+                s.cuisines?.[0],
+                s.budget && price(s.budget),
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Find branch'}
+            </p>
+          </div>
+        </a>
+      ))}
+    </div>
+  );
+}
 const api = '/content-api/';
 function useData(path) {
   const [state, set] = useState({});
@@ -415,6 +450,7 @@ function Row({ spot: s, number }) {
               .filter(Boolean)
               .join(' · ')}
           </span>
+          <Rating spot={s} />
           <Notes spot={s} />
           {s.recommenders_90d > 0 && (
             <p>
@@ -432,7 +468,9 @@ function Row({ spot: s, number }) {
 function Results({ data, editorial = false, home = false, children }) {
   const [panel, setPanel] = useState(null);
   const [locations, ids, results] = useMemo(() => {
-    const results = data.results.filter((s) => s.name?.trim() && s.slug);
+    const results = data.results.filter(
+      (s) => s.name?.trim() && (s.slug || s.score),
+    );
     const spots = results.filter(
       (s) =>
         s.coords?.length === 2 &&
@@ -480,12 +518,12 @@ function Results({ data, editorial = false, home = false, children }) {
         </div>
       )}
       <div>
-        {(home ? results.slice(0, 5) : results).map((s) => (
+        {results.map((s) => (
           <Row key={s.id} spot={s} number={ids.indexOf(s.id) + 1} />
         ))}
         {home && (
-          <a className="branch-link" href="/?mall=Greenbelt">
-            All {data.total} Greenbelt spots <Icon name="next" />
+          <a className="branch-link" href="/?all=1">
+            All Metro Manila restaurants <Icon name="next" />
           </a>
         )}
         {!editorial && !home && (
@@ -534,6 +572,11 @@ function Branch() {
   const { data: r, error } = useData('public/restaurants/' + slug + '/');
   const reading = useData('public/reading/' + slug + '/').data;
   const s = reading?.branch;
+  useEffect(() => {
+    if (reading?.canonical_slug)
+      location.replace(spotLink({ slug: reading.canonical_slug }));
+  }, [reading]);
+  if (reading?.canonical_slug) return <Status />;
   if (!r) return <Status error={error} />;
   const photos = [...new Set([s?.image, ...r.photos].filter(Boolean))];
   const votes = r.review_choice_counts;
@@ -592,9 +635,16 @@ function Branch() {
           </a>
           <a
             className="branch-link"
-            href={link('q', r.restaurant_name.split(',')[0].slice(0, 80))}
+            href={
+              s?.brand
+                ? link('brand', s.brand)
+                : link('q', r.restaurant_name.split(',')[0].slice(0, 80))
+            }
           >
-            Find other branches <Icon name="next" />
+            {s?.brand
+              ? 'All ' + s.brand + ' branches'
+              : 'Search for other branches'}{' '}
+            <Icon name="next" />
           </a>
           {s?.recipe && (
             <a className="branch-link" href={storyLink(s.recipe)}>
@@ -604,7 +654,7 @@ function Branch() {
         </div>
       </div>
       <GuideCards guides={reading?.guides} />
-      {!!reading?.stories.length && (
+      {!!reading?.stories?.length && (
         <>
           <Heading href="/articles">Related stories</Heading>
           <Stories items={reading.stories} />
@@ -716,10 +766,58 @@ function Finder({ data }) {
 }
 function Discover() {
   const home = !params.size;
-  const { data, error } = useData(
-    'discovery/?sort=discovery&' + (home ? 'mall=Greenbelt' : params),
+  const directory = useData(
+    home ? 'discovery/' : 'discovery/?sort=discovery&' + params,
   );
-  const metro = useData(home ? 'discovery/' : null).data;
+  const shortlist = useData(home ? 'public/shortlist/' : null);
+  const fallback = useData(
+    home && shortlist.error ? 'restaurants/map-search/' : null,
+  );
+  const [point, locate] = useState(null);
+  const [message, notify] = useState('');
+  const [waiting, wait] = useState(false);
+  function nearby() {
+    if (point) {
+      locate(null);
+      notify('');
+      return;
+    }
+    const fail = () => {
+      wait(false);
+      notify('Location unavailable. Choose a mall or district below.');
+    };
+    if (!navigator.geolocation) return fail();
+    wait(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        wait(false);
+        const { latitude, longitude } = coords;
+        if (
+          latitude < 14.25 ||
+          latitude > 14.9 ||
+          longitude < 120.8 ||
+          longitude > 121.3
+        ) {
+          notify(
+            'Coverage is limited to Metro Manila. Choose a neighborhood below.',
+          );
+          return;
+        }
+        locate([latitude, longitude]);
+        notify('');
+      },
+      fail,
+      { timeout: 9000, maximumAge: 0 },
+    );
+  }
+  const ranked = useMemo(() => {
+    const rows =
+      shortlist.data?.results ||
+      (fallback.data && mapPool(fallback.data.restaurants, branchIndex));
+    return rows ? rankPlaces(rows, point) : null;
+  }, [shortlist.data, fallback.data, point]);
+  const data = home ? ranked : directory.data;
+  const error = home ? fallback.error : directory.error;
   const guides = useData(home ? 'public/guides/' : null).data;
   const articles = useData('articles/?page=1').data;
   const latest = articles?.results[0];
@@ -742,33 +840,42 @@ function Discover() {
           : data?.occasion_labels?.[value] || value;
   return (
     <>
-      {home && <GuideCards guides={guides?.results.slice(0, 4)} />}
       <div className="rx-section">
-        <h1>Where to eat</h1>
-        <a href="/guides">
-          All guides <Icon name="next" size={14} />
-        </a>
+        <h1>{home && ranked?.nearby ? 'Within 5 km' : 'Where to eat'}</h1>
+        {home ? (
+          <button className="nearby" disabled={waiting} onClick={nearby}>
+            <Icon name="target" size={17} />
+            {waiting ? 'Locating…' : point ? 'Clear location' : 'Near me'}
+          </button>
+        ) : (
+          <a href="/guides">
+            All guides <Icon name="next" size={14} />
+          </a>
+        )}
       </div>
       {home && (
-        <div className="rx-rail">
-          {leadCards.map(([title, field, value, image]) => (
-            <a key={title} href={link(field, value)}>
-              <Picture src={photo(image)} priority />
-              <div>
-                <strong>{title}</strong>
-                <span>
-                  {
-                    { mall: 'Mall', budget: 'Per person', area: 'District' }[
-                      field
-                    ]
-                  }
-                </span>
-              </div>
-            </a>
-          ))}
-        </div>
+        <>
+          <p className="rank-note" role="status">
+            {message ||
+              (point && ranked && !ranked.nearby
+                ? 'No matches within 5 km. Showing wider results.'
+                : point
+                  ? 'Rated by diners · straight-line distance'
+                  : 'Diner favorites around Metro Manila')}
+          </p>
+          {ranked?.results.length > 0 && <Highlights rows={ranked.results} />}
+          <div className="pills shortcuts">
+            {leadCards.map(([title, field, value]) => (
+              <a key={title} href={link(field, value)}>
+                {title}
+              </a>
+            ))}
+            <a href="/guides">All guides →</a>
+          </div>
+          <GuideCards guides={guides?.results.slice(0, 4)} />
+        </>
       )}
-      <Finder data={metro || data} />
+      <Finder data={directory.data} />
       {!!active.length && (
         <div className="pills">
           {active.map((pair) => (
@@ -786,15 +893,18 @@ function Discover() {
           <div className="rx-section">
             <h2>
               {home
-                ? 'Explore Greenbelt'
+                ? 'On the map'
                 : active.length
                   ? display(active[0])
                   : 'Metro Manila'}{' '}
-              <small>· {data.total.toLocaleString()} spots</small>
+              <small>
+                · {(home ? data.results.length : data.total).toLocaleString()}{' '}
+                spots
+              </small>
             </h2>
             {home ? (
-              <a href="/?all=1">
-                All Metro Manila <Icon name="next" size={14} />
+              <a href="/guides">
+                Browse guides <Icon name="next" size={14} />
               </a>
             ) : (
               <Share />

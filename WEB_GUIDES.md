@@ -1,10 +1,10 @@
 # Recs website and Remy publishing
 
-The website is browse-only for visitors. Discover starts with Greenbelt and links to the full Metro Manila directory. The four photo shortcuts are searches, never endorsements. The first five results and a map of the first page give visitors a starting point. Guide links and filters are shareable without a login.
+The website is browse-only for visitors. Discover shows four community favorites, then shortcuts and a map of up to twelve places. Near me asks for browser permission on tap. Clearing the location or reloading returns to Metro Manila. Guide links and filters are shareable without a login.
 
 ## Publishing from Django
 
-1. Apply network migration 0222 with the companion backend release. Existing Guide records stay off the public website by default.
+1. Apply network migrations 0222 and 0223 with the companion backend release. Existing Guide records stay off the public website by default.
 2. In Django admin, choose a Guide. Give it a stable slug, category, image and byline. Record hosted visits or paid partnerships in Disclosure. Reserve “Remy’s Top Picks” for a named editor’s selections.
 3. Link each entry to the exact restaurant branch. Add the reason to visit and the dishes to order. Confirm entry order before enabling Web published. The API uses entry ID order, skips closed or unlinked branches and keeps the first entry per branch.
 4. Use DiningProfile to record a checked meal price, floor, occasion and order. The search checks expire after 90 days. Only link a recipe article belonging to the same restaurant.
@@ -17,7 +17,8 @@ The Node service and Vite forward /content-api/ requests to the Remy /api/ route
 
 | Website | API | Expected result |
 | --- | --- | --- |
-| / | discovery/?mall=Greenbelt&sort=discovery | Checked recommendations first, then unique diners who publicly recommended each restaurant in the last 90 days. No paid ranking. |
+| / | public/shortlist/ | City-balanced scored restaurants ranked on the device. |
+| /?mall=Greenbelt | discovery/?mall=Greenbelt&sort=discovery | Checked recommendations first, then unique diners who publicly recommended each restaurant in the last 90 days. No paid ranking. |
 | /guides | discovery/ and public/guides/ | Live counts by mall, neighborhood, budget, city and cuisine. Occasions and floors appear when populated. |
 | /guides/{slug} | public/guides/{slug}/ | Published entries, editorial notes, disclosure and map |
 | /restaurant/{slug} | public/restaurants/{slug}/ and public/reading/{slug}/ | Directions, branch facts, related guides, articles, optional recipe and secondary public feedback |
@@ -27,3 +28,11 @@ The Node service and Vite forward /content-api/ requests to the Remy /api/ route
 The existing production API supports core discovery, public summaries and articles independently. Until the companion backend ships, published guide shelves and enriched branch context are absent and the previous directory order applies. A release does not publish the private guide archive or populate missing prices. Run the data quality refresh described in the backend discovery runbook after imports.
 
 Before a high-traffic launch, provision a suitable production map tile service. The current preview uses public OpenStreetMap tiles with attribution and a bundled central Manila fallback. Check the map, filters, story search and restaurant directions at phone and desktop widths. Keep the prototype at /preview separate from public navigation.
+
+## Location and branches
+
+The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner volume, editorial notes, availability of photos and budget, and distance after consent. The 5 km radius uses straight-line distance. Showing different brands first preserves variety. Review counts and average scores remain unmodified.
+
+When the new endpoint is unavailable, restaurants/map-search/ supplies live scores and coordinates. The older endpoint lacks open status, slugs, photos and budgets. A transitional public discovery snapshot in src/mobile/branchIndex.json provides metadata for 36 matching IDs and names. Other legacy results link to a name search. Retire the snapshot after Django deployment. The new endpoint excludes closed locations and supplies current branch-level data.
+
+Use node --test tests/ranking.test.js for ranking checks. Verify permission denial, out-of-area fallback, clearing location and two simulated neighborhoods. The private Django branch review tool is documented in web/BRANCH_REVIEW.md in the backend repository.
