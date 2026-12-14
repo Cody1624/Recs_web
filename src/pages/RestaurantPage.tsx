@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Seo from '@components/Seo'
@@ -68,7 +69,7 @@ export default function RestaurantPage() {
 
     return <div className="preview-page">
         <Seo title={restaurant ? `${restaurant.restaurant_name} on Recs` : 'Recs Restaurant Preview'} description="Preview a restaurant on Recs, then download the app to see friend reviews, photos, saved lists, and maps." path={slug ? `/restaurant/${slug}` : '/restaurant'} image={restaurant?.photos[0]} />
-        {loading && <section className="preview-status"><span>Loading restaurant</span><h1>Checking the recs.</h1></section>}
+        {loading && <Skeleton/>}
         {!loading && error && <section className="preview-status"><span>Preview unavailable</span><h1>{error}</h1><Link to="/download" className="button button-dark">Open in the app <span>-&gt;</span></Link></section>}
         {!loading && !error && notFound && <section className="preview-status"><span>Restaurant not found</span><h1>This restaurant may be private or unavailable.</h1><Link to="/download" className="button button-dark">Explore on Recs <span>-&gt;</span></Link></section>}
         {!loading && !error && !notFound && <RestaurantShell restaurant={restaurant} />}

@@ -12,7 +12,9 @@ export function mapPool(rows, index) {
     };
   });
 }
-export function rankPlaces(pool, point, radiusMeters = 1500) {
+// Ayala Triangle is the reference point until the visitor opts into location.
+export const MAKATI = Object.freeze([14.5566, 121.0223]);
+export function rankPlaces(pool, point, radiusMeters = 2000) {
   const candidates = [];
   for (const r of pool) {
     const [lat, lng] = r.coords || [];
@@ -26,11 +28,16 @@ export function rankPlaces(pool, point, radiusMeters = 1500) {
     let km = null;
     if (point) {
       const rad = Math.PI / 180;
-      const h = Math.sin((lat - point[0]) * rad / 2) ** 2 +
-        Math.cos(lat * rad) * Math.cos(point[0] * rad) *
-        Math.sin((lng - point[1]) * rad / 2) ** 2;
+      const h =
+        Math.sin(((lat - point[0]) * rad) / 2) ** 2 +
+        Math.cos(lat * rad) *
+          Math.cos(point[0] * rad) *
+          Math.sin(((lng - point[1]) * rad) / 2) ** 2;
       km = 12742 * Math.asin(Math.sqrt(h));
-      if (!(km * 1000 <= Math.min(1500, radiusMeters))) continue;
+      if (
+        !(km * 1000 <= Math.min(point === MAKATI ? 5000 : 2000, radiusMeters))
+      )
+        continue;
     }
     const count = r.diners || r.reviews;
     // Shrink low-volume ratings towards 7.5. Favor nearby options without rewarding proximity alone.

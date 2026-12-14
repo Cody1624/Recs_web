@@ -559,3 +559,331 @@
     font-size: 12px;
   }
 }
+/* Recs masthead */
+.rx-directory .rx-head {
+  background: #d32619;
+  color: white;
+  box-shadow: 0 0 0 100vmax #d32619;
+  clip-path: inset(0 -100vmax);
+  border: none;
+}
+.rx-directory .rx-head :is(a, svg) {
+  color: white;
+}
+.rx-directory .rx-head a.rx-city {
+  border: 1px solid #ffffff90;
+  border-radius: 24px;
+  padding: 7px 12px;
+}
+.rx-directory .rx-head a:hover {
+  opacity: 0.85;
+}
+.rx-directory .rx-head .rx-logo {
+  filter: brightness(0) invert(1);
+}
+.cycle-control {
+  margin-left: auto;
+}
+.highlights strong,
+.highlights p {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.highlights a {
+  animation: reveal-picks 0.28s ease-out;
+}
+@keyframes reveal-picks {
+  from {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .highlights a {
+    animation: none;
+  }
+}
+.desktop-story > a {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.desktop-story > a strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.desktop-story > a img {
+  width: 24%;
+  object-fit: cover;
+}
+.more-list {
+  display: none;
+}
+.rx-directory button.branch-link,
+.more-list {
+  width: 100%;
+  color: var(--accent);
+  font-weight: 800;
+}
+.rx-directory .food {
+  display: block;
+  overflow: visible;
+  min-width: 0;
+}
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.food-grid button {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  aspect-ratio: 1.25;
+  border-radius: 12px;
+  width: 100%;
+  padding: 0;
+  background: var(--wash);
+}
+.food-grid button:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.food-grid button:only-child {
+  grid-column: span 3;
+  aspect-ratio: 1.5;
+}
+.food-grid button img:only-of-type {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.food-grid button span:not(.no-photo) {
+  position: absolute;
+  inset: auto 0 0;
+  color: white;
+  padding: 22px 9px 8px;
+  font-size: 13px;
+  font-weight: 800;
+  background: linear-gradient(transparent, #000b);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lightbox img {
+  width: 100%;
+  max-height: 60svh;
+  object-fit: contain;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.lightbox > div {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: var(--accent);
+}
+.vote-line {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--accent);
+  margin-top: 12px;
+}
+#feedback {
+  scroll-margin-top: 90px;
+}
+.photo-index {
+  padding: 16px 0;
+}
+.photo-index h2 {
+  font-size: 18px;
+}
+.photo-index .pills {
+  flex-wrap: nowrap;
+}
+.photo-index button {
+  text-transform: capitalize;
+}
+@media (min-width: 760px) {
+  .photo-index .pills {
+    flex-wrap: wrap;
+  }
+}
+.outlet-links {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+  padding: 12px 0;
+}
+.outlet-links a {
+  flex: 0 0 min(76%, 280px);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.outlet-links a[aria-current] {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.outlet-links p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.get-recs {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  padding: clamp(32px, 7vw, 90px) 0;
+}
+.get-recs h1 {
+  font-size: clamp(42px, 5.5vw, 78px);
+  line-height: 1.01;
+  text-wrap: balance;
+}
+.get-recs p {
+  margin: 20px 0;
+  font-size: clamp(15px, 1.4vw, 19px);
+  max-width: 41ch;
+  color: var(--muted);
+}
+.stores {
+  display: flex;
+  gap: 9px;
+  margin: 24px 0;
+}
+.stores a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  color: white;
+  padding: 11px 16px;
+  border-radius: 14px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.stores a:hover {
+  background: var(--accent);
+  color: white;
+}
+.stores b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.stores img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.phones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  position: relative;
+  padding-block: 6%;
+}
+.phones:before {
+  content: '';
+  position: absolute;
+  background: #e53322;
+  width: 98%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: -1;
+}
+.phones img {
+  aspect-ratio: 1320 / 2868;
+  background: white;
+  width: 43%;
+  border: 5px solid #201b18;
+  border-radius: 15% / 7%;
+  transform: rotate(-8deg);
+  box-shadow: 0 15px 32px #41170c33;
+}
+.phones img + img {
+  margin-left: -5%;
+  transform: translateY(-4%) rotate(7deg);
+}
+@media (min-width: 760px) {
+  .mobile-news {
+    display: none;
+  }
+  .rx-directory .shortcuts {
+    flex-wrap: wrap;
+  }
+  .shortcuts a {
+    min-height: 36px;
+  }
+  .rx-directory .rx-live-map:has(.desktop-story) {
+    position: static;
+  }
+}
+@media (max-width: 759px) {
+  .compact-results > .rx-row:nth-child(n + 6) {
+    display: none;
+  }
+  .more-list {
+    display: flex;
+    justify-content: center;
+    background: var(--wash);
+    border-radius: 12px;
+    margin: 10px 0;
+  }
+  .food {
+    margin-bottom: 20px;
+  }
+  .get-recs {
+    display: block;
+  }
+  .phones {
+    margin: 36px auto 0;
+    max-width: 380px;
+  }
+  .stores a {
+    padding: 10px 8px;
+    flex: 1;
+    justify-content: center;
+    gap: 6px;
+  }
+  .stores b {
+    font-size: 16px;
+  }
+  .stores img {
+    width: 21px;
+    height: 21px;
+  }
+  .rx-directory .rx-head a.rx-city {
+    padding: 6px 8px;
+  }
+  .food-grid button span:not(.no-photo) {
+    font-size: 11px;
+  }
+}
+
+#locations {
+  scroll-margin-top: 78px;
+}
+@media (max-width: 759px) {
+  .branch-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .branch-info {
+    display: contents;
+  }
+  .branch-info > :is(small, h1, .vote-line, p) {
+    order: -1;
+  }
+  .branch-info .vote-line {
+    margin: 6px 0 16px;
+  }
+  .branch-layout .food {
+    margin-bottom: 0;
+  }
+}

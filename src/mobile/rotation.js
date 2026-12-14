@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { rotatePlaces, recordHighlights } from './ranking.js';
 
 function loadHistory() {
@@ -32,6 +32,6 @@ export function useRotation(pool) {
   }, [results, next]);
   return [
     useMemo(() => pool && { ...pool, results }, [pool, results]),
-    () => setRecent(next),
+    useCallback(() => setRecent(next), [next]),
   ];
 }

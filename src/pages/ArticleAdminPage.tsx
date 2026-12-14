@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createArticle, deleteArticle, fetchArticleDetail, fetchArticles, updateArticle, uploadInlineBlogImage } from '@services/api'
@@ -153,7 +154,7 @@ export default function ArticleAdminPage() {
             <aside className="article-admin-list">
                 <div className="admin-list-head"><h2>Stories</h2><button type="button" onClick={newArticle}>New</button></div>
                 <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search articles" aria-label="Search articles" />
-                {loadingList && <p className="admin-muted">Loading articles...</p>}
+                {loadingList && <Skeleton/>}
                 {!loadingList && articles?.results.map(article => <button type="button" key={article.id} className={article.slug === selectedSlug ? 'active' : ''} onClick={() => loadArticle(article)}>
                     <span>{article.title}</span><small>{article.slug}</small>
                 </button>)}
@@ -164,7 +165,7 @@ export default function ArticleAdminPage() {
                     {message && <b>{message}</b>}
                     {error && <strong>{error}</strong>}
                 </div>
-                <fieldset disabled={saving || deleting || loadingArticle}>
+                {loadingArticle && <Skeleton/>}<fieldset disabled={saving || deleting || loadingArticle}>
                     <label>Title<input required maxLength={255} value={form.title} onChange={event => updateField('title', event.target.value)} /></label>
                     <div className="admin-form-row">
                         <label>Slug<input value={form.slug} onChange={event => updateField('slug', event.target.value)} placeholder="Leave blank to auto-generate" /></label>

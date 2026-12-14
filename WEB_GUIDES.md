@@ -25,13 +25,13 @@ The Node service and Vite forward /content-api/ requests to the Remy /api/ route
 | /articles | articles/?search=ramen | Search all published stories and paginate |
 | /articles/{slug} | articles/{slug}/ | Sanitized article, share link, connected restaurant and further reading |
 
-The existing production API supports core discovery, public summaries and articles independently. Until the companion backend ships, published guide shelves and enriched branch context are absent and the previous directory order applies. A release does not publish the private guide archive or populate missing prices. Run the data quality refresh described in the backend discovery runbook after imports.
+The existing production API supports core discovery, public summaries and articles independently. The companion backend supplies published guides, verified branch groups, photo captions and diner feedback. A release does not publish the private guide archive or populate missing prices. Run the data quality refresh described in the backend discovery runbook after imports.
 
 Before a high-traffic launch, provision a suitable production map tile service. The current preview uses public OpenStreetMap tiles with attribution and a bundled central Manila fallback. Check the map, filters, story search and restaurant directions at phone and desktop widths. Keep the prototype at /preview separate from public navigation.
 
 ## Location and branches
 
-The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner volume, editorial notes, availability of photos and budget, and distance after consent. Near me uses a strict 1.5 km straight-line radius. Coordinates stay in the browser. Empty searches remain empty until the reader clears location. Browse brands at /guides?browse=brand. Showing different brands first preserves variety. Review counts and average scores remain unmodified.
+The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner volume, editorial notes, availability of photos and budget, and distance after consent. Near me uses a strict 2 km straight-line radius. Without location, ranking uses 5 km around Ayala Triangle in Makati. Coordinates stay in the browser. Empty searches remain empty until the reader clears location. Browse brands at /guides?browse=brand. Showing different brands first preserves variety. Review counts and average scores remain unmodified.
 
 When the new endpoint is unavailable, restaurants/map-search/ supplies live scores and coordinates. The older endpoint lacks open status, slugs, photos and budgets. A transitional public discovery snapshot in src/mobile/branchIndex.json provides metadata for 36 matching IDs and names. Other legacy results link to a name search. Retire the snapshot after Django deployment. The new endpoint excludes closed locations and supplies current branch-level data.
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 export default function Header() {
     const [open, setOpen] = useState(false)
@@ -16,8 +16,8 @@ export default function Header() {
             </button>
             <nav className={open ? 'nav-open' : ''}>
                 <a href="/">Home</a>
-                <NavLink to="/articles" onClick={close}>Articles</NavLink>
-                <Link to="/download" className="nav-download" onClick={close}>Download Recs <span>-&gt;</span></Link>
+                <a href="/guides">Guides</a><a href="/articles">Stories</a>
+                <Link reloadDocument to="/download" className="nav-download" onClick={close}>Download Recs <span>-&gt;</span></Link>
             </nav>
         </header>
     )

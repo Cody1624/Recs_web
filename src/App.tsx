@@ -1,3 +1,4 @@
+import Skeleton from './Skeleton'
 import './index.css'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
@@ -16,7 +17,7 @@ const RestaurantPage = lazy(() => import('@pages/RestaurantPage'))
 export default function App() {
     return <BrowserRouter>
         <Header />
-        <main><Suspense fallback={<div className="route-loading" aria-label="Loading" />}><Routes>
+        <main><Suspense fallback={<Skeleton />}><Routes>
             <Route path="/about" element={<HomePage />} />
             <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/articles/manage" element={<ArticleAdminPage />} />

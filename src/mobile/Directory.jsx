@@ -4,7 +4,8 @@ import { useRotation } from './rotation.js';
 import { RestaurantMap, BranchMap } from './Maps.jsx';
 import { Icon, Sheet } from './ui.jsx';
 import branchIndex from './branchIndex.json';
-import { rankPlaces, mapPool } from './ranking.js';
+import Skeleton from '../Skeleton';
+import { rankPlaces, mapPool, MAKATI } from './ranking.js';
 import './website.css';
 
 const [, route, slug] = location.pathname.split('/');
@@ -37,7 +38,21 @@ const leadCards = [
   ['Greenbelt', 'mall', 'Greenbelt', 'pizza'],
   ['Under ₱200', 'budget', '<200', 'brunch'],
   ['BGC', 'area', 'BGC', 'sushi'],
-  ['Glorietta', 'mall', 'Glorietta', 'coffee'],
+  ['Glorietta', 'mall', 'Glorietta'],
+  ['Breakfast', 'cuisine', 'Breakfast'],
+  ['Japanese', 'cuisine', 'Japanese'],
+  ['Rockwell', 'area', 'Rockwell'],
+  ['Ramen', 'cuisine', 'Ramen'],
+  ['Filipino', 'cuisine', 'Filipino'],
+  ['Pizza', 'cuisine', 'Pizza'],
+  ['Korean', 'cuisine', 'Korean'],
+  ['Bakery', 'cuisine', 'Bakery'],
+  ['Greenhills', 'area', 'Greenhills'],
+  ['Binondo', 'area', 'Binondo'],
+  ['Italian', 'cuisine', 'Italian'],
+  ['Thai', 'cuisine', 'Thai'],
+  ['SM Megamall', 'mall', 'SM Megamall'],
+  ['Alabang', 'area', 'Alabang'],
 ];
 function Rating({ spot }) {
   if (!spot.score) return null;
@@ -83,13 +98,13 @@ function useData(path) {
         if (!response.ok) throw Error(response.status);
         return response.json();
       })
-      .then((data) => set({ data }))
+      .then((data) => set({ data, path }))
       .catch((error) => {
-        if (!controller.signal.aborted) set({ error: true });
+        if (!controller.signal.aborted) set({ error: true, path });
       });
     return () => controller.abort();
   }, [path]);
-  return state;
+  return state.path === path ? state : {};
 }
 function Status({ error }) {
   return error ? (
@@ -99,9 +114,7 @@ function Status({ error }) {
       <a href="/">Back to Discover</a>
     </div>
   ) : (
-    <div className="notice" role="status">
-      Loading…
-    </div>
+    <Skeleton />
   );
 }
 function Share() {
@@ -348,7 +361,9 @@ function GuideCards({ guides = [] }) {
 function BrowseGuides() {
   const { data, error } = useData('discovery/');
   const guides = useData('public/guides/').data;
-  const [field, change] = useState(params.get('browse') === 'brand' ? 'brand' : 'mall');
+  const [field, change] = useState(
+    params.get('browse') === 'brand' ? 'brand' : 'mall',
+  );
   const [term, set] = useState('');
   const labels = data?.occasion_labels || {};
   const label = (value) =>
@@ -471,6 +486,7 @@ function Row({ spot: s, number }) {
 }
 function Results({ data, editorial = false, home = false, children }) {
   const [panel, setPanel] = useState(null);
+  const [expanded, expand] = useState(false);
   const [locations, ids, results] = useMemo(() => {
     const results = data.results.filter(
       (s) => s.name?.trim() && (s.slug || s.score),
@@ -521,10 +537,19 @@ function Results({ data, editorial = false, home = false, children }) {
           {children}
         </div>
       )}
-      <div>
+      <div className={expanded ? '' : 'compact-results'}>
         {results.map((s) => (
           <Row key={s.id} spot={s} number={ids.indexOf(s.id) + 1} />
         ))}
+        {results.length > 5 && (
+          <button
+            className="more-list"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? 'Show fewer' : 'Show ' + (results.length - 5) + ' more'}
+          </button>
+        )}
         {home && (
           <a className="branch-link" href="/?all=1">
             All Metro Manila restaurants <Icon name="next" />
@@ -572,17 +597,210 @@ function Guide() {
     </>
   );
 }
+function Download() {
+  return (
+    <section className="get-recs">
+      <div>
+        <h1>Keep your favorite spots close.</h1>
+        <p>
+          Save a place for date night, see what your friends ordered and keep a
+          list for the next time someone asks where to eat.
+        </p>
+        <div className="stores">
+          <a href="https://apps.apple.com/ph/app/recs-remy-eats/id6648794626">
+            <img src="/apple-app-store.png" alt="" />
+            <span>
+              Download on the<b>App Store</b>
+            </span>
+          </a>
+          <a href="https://play.google.com/store/apps/details?id=com.remyeats.remyapp&hl=en">
+            <img src="/google-play-store.png" alt="" />
+            <span>
+              Get it on<b>Google Play</b>
+            </span>
+          </a>
+        </div>
+        <a className="branch-link" href="/">
+          Explore restaurants on the web <Icon name="next" />
+        </a>
+      </div>
+      <div className="phones">
+        <img src="/lists.jpg" alt="Saved lists in Recs" />
+        <img src="/restaurantsearch.jpg" alt="Restaurant search in Recs" />
+      </div>
+    </section>
+  );
+}
+function FoodGallery({ items, name }) {
+  const [active, select] = useState(null);
+  const [count, show] = useState(6);
+  const photo = items[active];
+  const labels = new Map();
+  items.forEach(({ dish, caption }, i) => {
+    const text = (dish || caption || '').trim();
+    if (text && text.length <= 40 && !labels.has(text.toLowerCase()))
+      labels.set(text.toLowerCase(), { text, i });
+  });
+  const step = useCallback(
+    (n) => select((i) => (i + n + items.length) % items.length),
+    [items.length],
+  );
+  useEffect(() => {
+    if (active === null) return;
+    function keys(e) {
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    }
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [active, step]);
+  return (
+    <section className="gallery food">
+      <div className="food-grid">
+        {items.slice(0, count).map(({ url, dish, caption }, i) => (
+          <button
+            key={url}
+            onClick={() => select(i)}
+            aria-label={'Open photo ' + (i + 1) + ' of ' + items.length}
+          >
+            <Picture src={url} alt={dish || caption || name} priority={i < 3} />
+            {(dish || caption) && <span>{dish || caption}</span>}
+          </button>
+        ))}
+      </div>
+      {count < items.length && (
+        <button className="branch-link" onClick={() => show((n) => n + 12)}>
+          Show more photos · {items.length - count} left <Icon name="next" />
+        </button>
+      )}
+      {labels.size > 0 && (
+        <div className="photo-index">
+          <h2>From diner photos</h2>
+          <div className="pills">
+            {Array.from(labels.values())
+              .slice(0, 12)
+              .map(({ text, i }) => (
+                <button key={i} onClick={() => select(i)}>
+                  {text}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+      {photo && (
+        <Sheet
+          title={name + ' · ' + (active + 1) + ' / ' + items.length}
+          close={() => select(null)}
+        >
+          <div className="lightbox">
+            <Picture
+              key={photo.url}
+              src={photo.url}
+              alt={photo.dish || photo.caption || name}
+              priority
+            />
+            <h2>{photo.dish}</h2>
+            {photo.caption !== photo.dish && <p>{photo.caption}</p>}
+            {items.length > 1 && (
+              <div>
+                <button onClick={() => step(-1)}>← Previous</button>
+                <button onClick={() => step(1)}>Next →</button>
+              </div>
+            )}
+          </div>
+        </Sheet>
+      )}
+    </section>
+  );
+}
+function Outlets({ locations, current }) {
+  const [panel, open] = useState(null);
+  const pins = useMemo(
+    () =>
+      Object.fromEntries(
+        locations
+          .filter((x) => x.coords)
+          .map((x) => [x.id, { ...x, area: x.mall || x.area || x.city }]),
+      ),
+    [locations],
+  );
+  const ids = useMemo(() => Object.values(pins).map((x) => x.id), [pins]);
+  const choose = useCallback(
+    (value) =>
+      Array.isArray(value)
+        ? open(value)
+        : location.assign(spotLink(pins[value])),
+    [pins],
+  );
+  const map = (expanded) => (
+    <RestaurantMap
+      locations={pins}
+      ids={ids}
+      open={choose}
+      layout="finder"
+      expanded={expanded}
+      onExpand={() => open('map')}
+    />
+  );
+  return (
+    <section className="outlets" id="locations">
+      <Heading href={link('brand', current.brand)}>
+        Locations · {locations.length}
+      </Heading>
+      {ids.length > 0 && map(false)}
+      <div className="outlet-links">
+        {[...locations]
+          .sort(
+            (a, b) => Number(b.id === current.id) - Number(a.id === current.id),
+          )
+          .map((x) => (
+            <a
+              key={x.id}
+              aria-current={x.id === current.id ? 'page' : undefined}
+              href={spotLink(x)}
+            >
+              <strong>
+                {x.mall || x.area || x.city}
+                {x.id === current.id ? ' · This branch' : ''}
+              </strong>
+              <p>{x.address}</p>
+            </a>
+          ))}
+      </div>
+      {panel && (
+        <Sheet title={current.brand} close={() => open(null)}>
+          {panel === 'map'
+            ? map(true)
+            : panel.map((id) => <Row key={id} spot={pins[id]} />)}
+        </Sheet>
+      )}
+    </section>
+  );
+}
 function Branch() {
+  const [shown, more] = useState(4);
   const { data: r, error } = useData('public/restaurants/' + slug + '/');
-  const reading = useData('public/reading/' + slug + '/').data;
+  const { data: reading, error: readingError } = useData(
+    'public/reading/' + slug + '/',
+  );
   const s = reading?.branch;
   useEffect(() => {
     if (reading?.canonical_slug)
       location.replace(spotLink({ slug: reading.canonical_slug }));
   }, [reading]);
-  if (reading?.canonical_slug) return <Status />;
+  if (reading?.canonical_slug || (!reading && !readingError && !error))
+    return <Status />;
   if (!r) return <Status error={error} />;
-  const photos = [...new Set([s?.image, ...r.photos].filter(Boolean))];
+  const byUrl = new Map();
+  for (const item of [
+    ...(reading?.gallery || []),
+    ...r.photos.map((url) => ({ url })),
+    { url: s?.image },
+  ]) {
+    if (item.url && !byUrl.has(item.url)) byUrl.set(item.url, item);
+  }
+  const photos = Array.from(byUrl.values());
+  const multiple = reading?.locations?.length > 1;
   const votes = r.review_choice_counts;
   const reviews = r.reviews.filter((review) => review.notes?.trim());
   return (
@@ -593,19 +811,19 @@ function Branch() {
       </div>
       <div className="branch-layout">
         {!!photos.length && (
-          <div className="gallery">
-            {photos.slice(0, 5).map((src, i) => (
-              <Picture key={src} src={src} priority={!i} />
-            ))}
-          </div>
+          <FoodGallery items={photos} name={r.restaurant_name} />
         )}
-        <div>
+        <div className="branch-info">
           <small>
             {[s?.mall, s?.floor, s?.city].filter(Boolean).join(' · ') ||
               'Restaurant'}
           </small>
           <h1>{r.restaurant_name}</h1>
           <p>{r.address}</p>
+          <a className="vote-line" href="#feedback">
+            {votes[1]} recommend · {votes[2]} mid · {votes[3]} skip
+          </a>
+
           <div className="pills">
             {s?.meal_php ? (
               <strong>₱{s.meal_php} / person</strong>
@@ -637,19 +855,11 @@ function Branch() {
             <Icon name="pin" />
             Get directions <Icon name="arrow" />
           </a>
-          <a
-            className="branch-link"
-            href={
-              s?.brand
-                ? link('brand', s.brand)
-                : link('q', r.restaurant_name.split(',')[0].slice(0, 80))
-            }
-          >
-            {s?.brand
-              ? 'All ' + s.brand + ' branches'
-              : 'Search for other branches'}{' '}
-            <Icon name="next" />
-          </a>
+          {multiple && (
+            <a className="branch-link" href="#locations">
+              All {s.brand} branches <Icon name="next" />
+            </a>
+          )}
           {s?.recipe && (
             <a className="branch-link" href={storyLink(s.recipe)}>
               Cook at home · {s.recipe.title}
@@ -657,11 +867,15 @@ function Branch() {
           )}
         </div>
       </div>
-      <BranchMap
-        name={r.restaurant_name}
-        address={r.address}
-        coords={s?.coords}
-      />
+      {multiple ? (
+        <Outlets locations={reading.locations} current={s} />
+      ) : (
+        <BranchMap
+          name={r.restaurant_name}
+          address={r.address}
+          coords={s?.coords}
+        />
+      )}
       <GuideCards guides={reading?.guides} />
       {!!reading?.stories?.length && (
         <>
@@ -669,12 +883,14 @@ function Branch() {
           <Stories items={reading.stories} />
         </>
       )}
-      <Heading>Diner feedback</Heading>
+      <div id="feedback">
+        <Heading>Diner feedback</Heading>
+      </div>
       <p>
         {votes[1]} recommend · {votes[2]} mid · {votes[3]} skip
       </p>
       <div className="feedback">
-        {reviews.map((review, i) => (
+        {reviews.slice(0, shown).map((review, i) => (
           <article key={i}>
             <small>
               {['', 'Recommend', 'Mid', 'Skip'][review.review_choice]} ·{' '}
@@ -685,6 +901,11 @@ function Branch() {
           </article>
         ))}
       </div>
+      {shown < reviews.length && (
+        <button className="branch-link" onClick={() => more((n) => n + 6)}>
+          Show more reviews · {reviews.length - shown} left <Icon name="next" />
+        </button>
+      )}
     </>
   );
 }
@@ -781,7 +1002,9 @@ function Discover() {
   const mall = params.size === 1 ? params.get('mall') : null;
   const [point, locate] = useState(null);
   const shortlist = useData(
-    home || mall ? 'public/shortlist/' + (mall ? '?' + params : point ? '?nearby=1' : '') : null,
+    home || mall
+      ? 'public/shortlist/' + (mall ? '?' + params : point ? '?nearby=1' : '')
+      : null,
   );
   const fallback = useData(
     (home || mall) && shortlist.error ? 'restaurants/map-search/' : null,
@@ -827,37 +1050,65 @@ function Discover() {
       shortlist.data?.results ||
       (fallback.data && mapPool(fallback.data.restaurants, branchIndex));
     return rows
-      ? rankPlaces(mall ? rows.filter((row) => row.mall === mall) : rows, point, shortlist.data?.nearby_radius_m)
+      ? rankPlaces(
+          mall ? rows.filter((row) => row.mall === mall) : rows,
+          mall ? null : point || MAKATI,
+          point
+            ? (shortlist.data?.nearby_radius_m ?? 2000)
+            : (shortlist.data?.default_radius_m ?? 5000),
+        )
       : null;
   }, [shortlist.data, fallback.data, point, mall]);
   const [ranked, rotate] = useRotation(pool);
+  const [paused, pause] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const [hover, focus] = useState(false);
+  const canCycle = ranked?.results.length > 4;
+  useEffect(() => {
+    if (!canCycle || paused || hover) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) rotate();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [canCycle, paused, hover, rotate]);
   const carousel = ranked?.results.length > 0 && (
-    <>
+    <section aria-label="Featured restaurants">
       <div className="rotation">
         <strong>
           {mall
             ? 'Diner favorites in ' + mall
-            : ranked.nearby
+            : point
               ? 'Nearby favorites'
               : 'Diner favorites'}
         </strong>
+        {canCycle && (
+          <button className="cycle-control" onClick={() => pause(!paused)}>
+            {paused ? 'Play' : 'Pause'}
+          </button>
+        )}
         {ranked.results.length > 1 && (
           <button onClick={rotate}>
             <Icon name="cycle" size={16} />
-            Show different spots
+            Next spots
           </button>
         )}
       </div>
-      <div aria-live="polite">
+      <div
+        onMouseEnter={() => focus(true)}
+        onMouseLeave={() => focus(false)}
+        onTouchStart={() => pause(true)}
+        onFocus={() => pause(true)}
+      >
         <Highlights key={ranked.results[0].id} rows={ranked.results} />
       </div>
-    </>
+    </section>
   );
-  const data = home ? ranked : directory.data;
+  const data = home ? pool : directory.data;
   const error = home ? fallback.error : directory.error;
   const guides = useData(home ? 'public/guides/' : null).data;
   const articles = useData('articles/?page=1').data;
-  const latest = articles?.results[0];
+  const latest = articles?.results.slice(0, 5);
   const active = [...params].filter(
     ([k]) => !['page', 'all', 'sort'].includes(k),
   );
@@ -878,7 +1129,7 @@ function Discover() {
   return (
     <>
       <div className="rx-section">
-        <h1>{home && ranked?.nearby ? 'Within 1.5 km' : 'Where to eat'}</h1>
+        <h1>{home && point ? 'Within 2 km' : 'Where to eat'}</h1>
         {home ? (
           <button className="nearby" disabled={waiting} onClick={nearby}>
             <Icon name="target" size={17} />
@@ -893,24 +1144,24 @@ function Discover() {
       {mall && carousel}
       {home && (
         <>
-          {(message || point) && (
+          {
             <p className="rank-note" role="status">
               {message ||
                 (point && ranked && !ranked.results.length
-                  ? 'No qualifying spots within 1.5 km. Clear location to explore Metro Manila.'
+                  ? 'No qualifying spots within 2 km. Clear location to explore Makati.'
                   : point
                     ? 'Rated by diners · straight-line distance'
-                    : '')}
+                    : 'Within 5 km of Ayala Triangle, Makati')}
             </p>
-          )}
-          {carousel}
+          }
+          {!pool && !error ? <Skeleton /> : carousel}
           <div className="pills shortcuts">
+            <a href="/guides?browse=brand">Brands</a>
             {leadCards.map(([title, field, value]) => (
               <a key={title} href={link(field, value)}>
                 {title}
               </a>
             ))}
-            <a href="/guides?browse=brand">Browse brands</a>
             <a href="/guides">All guides →</a>
           </div>
           <GuideCards guides={guides?.results.slice(0, 4)} />
@@ -928,7 +1179,9 @@ function Discover() {
         </div>
       )}
       {!data ? (
-        <Status error={error} />
+        home && !error ? null : (
+          <Status error={error} />
+        )
       ) : point && !data.results.length ? null : (
         <>
           <div className="rx-section">
@@ -954,11 +1207,13 @@ function Discover() {
           <Results data={data} home={home}>
             {latest && (
               <div className="desktop-story">
-                <Heading href="/articles">Latest story</Heading>
-                <a href={storyLink(latest)}>
-                  <Picture src={latest.image} />
-                  <strong>{latest.title}</strong>
-                </a>
+                <Heading href="/articles">Latest stories</Heading>
+                {latest.map((story) => (
+                  <a key={story.slug} href={storyLink(story)}>
+                    <Picture src={story.image} />
+                    <strong>{story.title}</strong>
+                  </a>
+                ))}
               </div>
             )}
           </Results>
@@ -966,8 +1221,14 @@ function Discover() {
       )}
       {articles && (
         <>
-          <Heading href="/articles">Stories from Remy Eats</Heading>
-          <Stories items={articles.results.slice(0, 3)} />
+          <div
+            className={
+              data?.results.length ? 'mobile-news magazine' : 'magazine'
+            }
+          >
+            <Heading href="/articles">Latest stories</Heading>
+            <Stories items={latest} />
+          </div>
         </>
       )}
     </>
@@ -977,7 +1238,8 @@ export default function Directory() {
   useEffect(() => {
     const node = document.querySelector('main');
     const update = () => {
-      const title = node.querySelector('h1,h2')?.textContent;
+      const title = (node.querySelector('h1') || node.querySelector('h2'))
+        ?.textContent;
       if (title) document.title = title + ' | Recs';
     };
     update();
@@ -1016,7 +1278,9 @@ export default function Directory() {
         ))}
       </nav>
       <main>
-        {route === 'guides' ? (
+        {route === 'download' ? (
+          <Download />
+        ) : route === 'guides' ? (
           slug ? (
             <Guide />
           ) : (

@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Seo from '@components/Seo'
@@ -55,7 +56,7 @@ export default function ProfilePage() {
 
     return <div className="preview-page">
         <Seo title={profile ? `@${profile.username} on Recs` : 'Recs Profile Preview'} description="Preview a Recs profile, then download the app to see trusted food recommendations, saved restaurants, and friend activity." path={username ? `/profile/${username}` : '/profile'} image={profile?.profile_picture} />
-        {loading && <section className="preview-status"><span>Loading profile</span><h1>Pulling up the table.</h1></section>}
+        {loading && <Skeleton/>}
         {!loading && error && <section className="preview-status"><span>Preview unavailable</span><h1>{error}</h1><Link to="/download" className="button button-dark">Open in the app <span>-&gt;</span></Link></section>}
         {!loading && !error && notFound && <section className="preview-status"><span>Profile not found</span><h1>This profile may be private or unavailable.</h1><Link to="/download" className="button button-dark">Find friends on Recs <span>-&gt;</span></Link></section>}
         {!loading && !error && !notFound && <ProfileShell profile={profile} />}

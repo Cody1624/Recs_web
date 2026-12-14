@@ -3146,3 +3146,8 @@ em {
         min-height: 150px
     }
 }
+.site-header,.site-header nav{background:#d32619;color:white}
+.site-header .logo{font-weight:800;transform:skew(-10deg);font-size:36px}
+.site-header .logo span{display:none}
+.site-header .menu-button i{background:white}
+.site-header .nav-download{border-radius:32px;background:transparent;border:1px solid white}

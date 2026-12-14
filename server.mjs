@@ -157,8 +157,8 @@ createServer(async (request, response) => {
         try { if ((await stat(filePath)).isDirectory()) filePath = join(filePath, 'index.html') } catch { filePath = join(root, 'index.html') }
         let { body, br } = await staticFile(filePath)
         const isHtml = extname(filePath) === '.html'
-        if (isHtml && /^\/(guides|articles|restaurant|$)/.test(pathname)) {
-            const label = pathname === '/articles' ? 'Food stories from Remy Eats' :
+        if (isHtml && /^\/(guides|articles|restaurant|download|$)/.test(pathname)) {
+            const label = pathname === "/download" ? "Download Recs" : pathname === '/articles' ? 'Food stories from Remy Eats' :
                 pathname === '/guides' ? 'Metro Manila dining guides' :
                 pathname.split('/')[2]?.replaceAll('-', ' ') ||
                 ['brand','mall','area','city','cuisine','budget'].map(key => requestUrl.searchParams.get(key)).find(Boolean)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankPlaces, mapPool } from '../src/mobile/ranking.js';
+import { rankPlaces, mapPool, MAKATI } from '../src/mobile/ranking.js';
 
 const place = {
   id: 1,
@@ -16,10 +16,15 @@ test('nearby scopes before slicing, without widening the radius', () => {
   assert.equal(close.results.length, 1);
   assert.equal(close.results[0].km, 0);
   assert.deepEqual(rankPlaces(pool, [14.8, 121.04]).results, []);
-  const edge = [1499, 1501].map(id => ({
-    ...place, id, coords: [14.55 + id / 111195, 121.02],
+  const edge = [1999, 2001].map((id) => ({
+    ...place,
+    id,
+    coords: [14.55 + id / 111195, 121.02],
   }));
-  assert.deepEqual(rankPlaces(edge, place.coords, 5000).results.map(r => r.id), [1499]);
+  assert.deepEqual(
+    rankPlaces(edge, place.coords, 5000).results.map((r) => r.id),
+    [1999],
+  );
 });
 test('protect first screen from sparse ratings and repeated brands', () => {
   const pool = [
@@ -62,4 +67,16 @@ test('small malls keep every choice and change the lead', () => {
     assert.equal(new Set(next).size, size);
     if (size > 1) assert.notEqual(next[0].id, 0);
   }
+});
+
+test('Makati default stops at five kilometres', () => {
+  const rows = [4999, 5001].map((id) => ({
+    ...place,
+    id,
+    coords: [MAKATI[0] + id / 111195, MAKATI[1]],
+  }));
+  assert.deepEqual(
+    rankPlaces(rows, MAKATI, 5000).results.map((r) => r.id),
+    [4999],
+  );
 });

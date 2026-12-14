@@ -1,0 +1,60 @@
+.skeleton {
+  padding-block: 20px;
+  width: 100%;
+  overflow: hidden;
+}
+.skeleton-page {
+  max-width: 1126px;
+  margin: auto;
+  padding-inline: 17px;
+}
+.skeleton-page:before {
+  content: '';
+  display: block;
+  background: #d32619;
+  height: 60px;
+  margin-bottom: 32px;
+}
+.skeleton i,
+.skeleton span {
+  display: block;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #f2efed 28%, #faf9f8 46%, #f2efed 64%);
+  background-size: 260% 100%;
+  animation: polish 1.5s infinite linear;
+}
+.skeleton i {
+  height: 18px;
+  width: 55%;
+  margin: 12px 0;
+}
+.skeleton i:first-child {
+  height: 28px;
+  width: 36%;
+}
+.skeleton i:last-child {
+  width: 32%;
+}
+.skeleton > div {
+  display: flex;
+  gap: 14px;
+}
+.skeleton span {
+  flex: 1 0 23%;
+  aspect-ratio: 1.6;
+}
+@media (max-width: 759px) {
+  .skeleton span {
+    flex-basis: 68%;
+  }
+}
+@keyframes polish {
+  to {
+    background-position: -160% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton :is(span, i) {
+    animation: none;
+  }
+}
