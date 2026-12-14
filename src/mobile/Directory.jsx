@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import DOMPurify from 'dompurify';
-import { CityMap, Icon, Sheet } from './ui.jsx';
+import { useRotation } from './rotation.js';
+import { RestaurantMap, BranchMap } from './Maps.jsx';
+import { Icon, Sheet } from './ui.jsx';
 import branchIndex from './branchIndex.json';
 import { rankPlaces, mapPool } from './ranking.js';
 import './website.css';
@@ -495,7 +497,7 @@ function Results({ data, editorial = false, home = false, children }) {
     [locations],
   );
   const map = (expanded) => (
-    <CityMap
+    <RestaurantMap
       {...{ locations, ids, open, expanded }}
       layout="finder"
       onExpand={() => setPanel('Map')}
@@ -653,6 +655,11 @@ function Branch() {
           )}
         </div>
       </div>
+      <BranchMap
+        name={r.restaurant_name}
+        address={r.address}
+        coords={s?.coords}
+      />
       <GuideCards guides={reading?.guides} />
       {!!reading?.stories?.length && (
         <>
@@ -769,9 +776,12 @@ function Discover() {
   const directory = useData(
     home ? 'discovery/' : 'discovery/?sort=discovery&' + params,
   );
-  const shortlist = useData(home ? 'public/shortlist/' : null);
+  const mall = params.size === 1 ? params.get('mall') : null;
+  const shortlist = useData(
+    home || mall ? 'public/shortlist/' + (mall ? '?' + params : '') : null,
+  );
   const fallback = useData(
-    home && shortlist.error ? 'restaurants/map-search/' : null,
+    (home || mall) && shortlist.error ? 'restaurants/map-search/' : null,
   );
   const [point, locate] = useState(null);
   const [message, notify] = useState('');
@@ -810,12 +820,37 @@ function Discover() {
       { timeout: 9000, maximumAge: 0 },
     );
   }
-  const ranked = useMemo(() => {
+  const pool = useMemo(() => {
     const rows =
       shortlist.data?.results ||
       (fallback.data && mapPool(fallback.data.restaurants, branchIndex));
-    return rows ? rankPlaces(rows, point) : null;
-  }, [shortlist.data, fallback.data, point]);
+    return rows
+      ? rankPlaces(mall ? rows.filter((row) => row.mall === mall) : rows, point)
+      : null;
+  }, [shortlist.data, fallback.data, point, mall]);
+  const [ranked, rotate] = useRotation(pool);
+  const carousel = ranked?.results.length > 0 && (
+    <>
+      <div className="rotation">
+        <strong>
+          {mall
+            ? 'Diner favorites in ' + mall
+            : ranked.nearby
+              ? 'Nearby favorites'
+              : 'Diner favorites'}
+        </strong>
+        {ranked.results.length > 1 && (
+          <button onClick={rotate}>
+            <Icon name="cycle" size={16} />
+            Show different spots
+          </button>
+        )}
+      </div>
+      <div aria-live="polite">
+        <Highlights key={ranked.results[0].id} rows={ranked.results} />
+      </div>
+    </>
+  );
   const data = home ? ranked : directory.data;
   const error = home ? fallback.error : directory.error;
   const guides = useData(home ? 'public/guides/' : null).data;
@@ -853,17 +888,20 @@ function Discover() {
           </a>
         )}
       </div>
+      {mall && carousel}
       {home && (
         <>
-          <p className="rank-note" role="status">
-            {message ||
-              (point && ranked && !ranked.nearby
-                ? 'No matches within 5 km. Showing wider results.'
-                : point
-                  ? 'Rated by diners · straight-line distance'
-                  : 'Diner favorites around Metro Manila')}
-          </p>
-          {ranked?.results.length > 0 && <Highlights rows={ranked.results} />}
+          {(message || point) && (
+            <p className="rank-note" role="status">
+              {message ||
+                (point && ranked && !ranked.nearby
+                  ? 'No matches within 5 km. Showing wider results.'
+                  : point
+                    ? 'Rated by diners · straight-line distance'
+                    : '')}
+            </p>
+          )}
+          {carousel}
           <div className="pills shortcuts">
             {leadCards.map(([title, field, value]) => (
               <a key={title} href={link(field, value)}>

@@ -36,3 +36,17 @@ The browser ranks using the score weighted toward 7.5 with 15 prior votes, diner
 When the new endpoint is unavailable, restaurants/map-search/ supplies live scores and coordinates. The older endpoint lacks open status, slugs, photos and budgets. A transitional public discovery snapshot in src/mobile/branchIndex.json provides metadata for 36 matching IDs and names. Other legacy results link to a name search. Retire the snapshot after Django deployment. The new endpoint excludes closed locations and supplies current branch-level data.
 
 Use node --test tests/ranking.test.js for ranking checks. Verify permission denial, out-of-area fallback, clearing location and two simulated neighborhoods. The private Django branch review tool is documented in web/BRANCH_REVIEW.md in the backend repository.
+
+## Recommendation rotation
+
+Discover, Near me and single-mall landing pages show up to four community favorites. The browser keeps the last 12 displayed restaurant IDs under recs:shown:v1. It does not store GPS coordinates. Eligible unseen places appear before repeats, followed by the least recently displayed places. The button cycles locally. A new visit reads the prior impressions. Private browsing with storage disabled supports the button only. Published guide order and paginated directory results stay stable.
+
+The public shortlist accepts a mall parameter and applies it before the per-city cap. During rollout only the legacy ID matches with known mall metadata are eligible for mall highlights. The full directory remains available below the carousel.
+
+## Map options
+
+With no keys the site uses Leaflet and links to Google Maps for individual restaurants and directions. Google keys are optional public build settings. Restrict each browser key to the exact website origins and its API. Never use backend credentials in a browser build. Set the corresponding Vite variables before building or pass the same names as Docker build arguments.
+
+- VITE_GOOGLE_MAPS_EMBED_KEY enables the Google Maps Embed API on restaurant pages. It uses the restaurant coordinates when available and otherwise searches by name and address.
+- VITE_GOOGLE_MAPS_JS_KEY and VITE_GOOGLE_MAPS_MAP_ID together enable interactive Google Maps JavaScript API maps with numbered pins and clusters. Configure a JavaScript map ID with a light, reduced-POI style in Google Cloud. This option can incur charges. Set usage limits before enabling it. Leaving either field blank keeps the Leaflet overview.
+- Verify the branch, full map, pin clusters and restricted-key fallback on the deployed origin. Check the [Google price list](https://developers.google.com/maps/billing-and-pricing/pricing) before activation.

@@ -60,3 +60,22 @@ export function rankPlaces(pool, point) {
     nearby: Boolean(point && within.length),
   };
 }
+
+// Preserve the ranked pool and rotate only its presentation. Older impressions
+// come back first when there aren't four unseen alternatives.
+export function rotatePlaces(rows, recent = []) {
+  if (rows.length < 2) return rows;
+  const seen = new Map(recent.map((id, index) => [id, index + 1]));
+  const ordered = [...rows].sort(
+    (a, b) => (seen.get(a.id) || 0) - (seen.get(b.id) || 0),
+  );
+  // A tiny pool still needs a different lead when all items were visible.
+  if (ordered.length <= 4 && recent.length && ordered[0].id === recent[0])
+    ordered.push(ordered.shift());
+  return ordered;
+}
+
+export function recordHighlights(rows, recent = []) {
+  const shown = rows.slice(0, 4).map((r) => r.id);
+  return [...recent.filter((id) => !shown.includes(id)), ...shown].slice(-12);
+}

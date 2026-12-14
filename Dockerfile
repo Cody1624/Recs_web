@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ARG VITE_GOOGLE_MAPS_EMBED_KEY
+ARG VITE_GOOGLE_MAPS_JS_KEY
+ARG VITE_GOOGLE_MAPS_MAP_ID
 RUN npm run build
 
 # Production stage

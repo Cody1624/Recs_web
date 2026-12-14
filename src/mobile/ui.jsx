@@ -12,6 +12,7 @@ const mapCredit =
 
 const photo = (name) => '/assets/imagery/' + name + '.webp';
 const paths = {
+  cycle: 'M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6',
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   lists: 'M6 3h12M4 7h16M3 11h18v10H3zM9 15h6',
   user: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z',
