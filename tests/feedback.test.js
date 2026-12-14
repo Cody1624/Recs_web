@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sentiment } from '../src/mobile/feedback.js';
-test('dig it uses all three choices and rounds once', () => {
+import { sentiment, tone } from '../src/mobile/feedback.js';
+test('recommend uses all three choices and rounds once', () => {
   assert.deepEqual(sentiment({ 1: 116, 2: 22, 3: 4 }), {
     total: 142,
     counts: [116, 22, 4],
@@ -12,4 +12,10 @@ test('dig it uses all three choices and rounds once', () => {
 test('zero votes and zero recommendations have different meanings', () => {
   assert.equal(sentiment({}).percent, null);
   assert.equal(sentiment({ 3: 5 }).percent, 0);
+});
+
+test('recommendation and rating color boundaries', () => {
+  assert.deepEqual([null, 0, 49, 50, 74, 75, 100].map(tone), [
+    'neutral', 'negative', 'negative', 'mixed', 'mixed', 'positive', 'positive',
+  ]);
 });

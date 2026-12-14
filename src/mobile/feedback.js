@@ -7,3 +7,8 @@ export function sentiment(votes) {
     percent: total ? Math.round((100 * counts[0]) / total) : null,
   };
 }
+
+export function tone(percent) {
+  if (percent == null) return 'neutral';
+  return percent >= 75 ? 'positive' : percent >= 50 ? 'mixed' : 'negative';
+}

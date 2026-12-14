@@ -470,7 +470,7 @@
 }
 .rx-directory .rating {
   display: block;
-  color: var(--accent);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 800;
   margin: 7px 0;
@@ -965,17 +965,17 @@
 .vote-summary {
   display: flex;
   align-items: center;
-  gap: 42px;
-  background: var(--wash);
+  gap: 28px;
+  background: var(--tint);
   border-radius: 16px;
   padding: 22px 28px;
 }
 .vote-summary strong {
   font:
-    700 38px/1.1 Space,
+    700 32px/1.1 Space,
     sans-serif;
   letter-spacing: -0.055em;
-  color: var(--accent);
+  color: var(--signal);
 }
 .vote-summary p {
   color: var(--muted);
@@ -996,15 +996,15 @@
 }
 .vote-bars i,
 .vote-key span:before {
-  background: #d32619;
+  background: #15804b;
 }
 .vote-bars i:nth-child(2),
 .vote-key span:nth-child(2):before {
-  background: #df902c;
+  background: #edbd25;
 }
 .vote-bars i:nth-child(3),
 .vote-key span:nth-child(3):before {
-  background: #655853;
+  background: #cb362f;
 }
 .vote-key {
   gap: 20px;
@@ -1066,19 +1066,7 @@
   .branch-info .vote-line {
     margin-bottom: 10px;
   }
-  .vote-summary {
-    display: block;
-    padding: 16px;
-  }
-  .vote-summary > div:first-child {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .vote-summary strong {
-    font-size: 30px;
-  }
+
   .vote-key {
     justify-content: space-between;
     font-size: 12px;
@@ -1090,5 +1078,96 @@
   }
   .rx-directory .rx-head .location-toggle {
     font-size: 12px;
+  }
+}
+[data-tone='positive'] {
+  --signal: #096c40;
+  --tint: #edf8f1;
+}
+[data-tone='mixed'] {
+  --signal: #855900;
+  --tint: #fff8d8;
+}
+[data-tone='negative'] {
+  --signal: #b22521;
+  --tint: #fff0ee;
+}
+.rx-directory .rating b,
+.review-author b,
+.branch-info .vote-line strong {
+  color: var(--signal);
+  font-weight: 800;
+}
+.rx-directory .rating b {
+  font-size: 14px;
+}
+.vote-summary .average strong,
+.average-mini {
+  color: var(--ink);
+}
+.average-mini {
+  font-size: 16px;
+  font-weight: 800;
+}
+.average-mini span,
+.average strong span {
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.average-mini + strong {
+  border-left: 1px solid #d4ceca;
+  padding-left: 10px;
+  margin-left: 4px;
+}
+.vote-summary .average {
+  border-left: 1px solid #0002;
+  padding-left: 24px;
+}
+.vote-summary strong {
+  display: block;
+  line-height: 1.15;
+}
+.review-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.review-toggle {
+  color: var(--accent);
+  font-weight: 800;
+  min-height: 36px;
+}
+@media (max-width: 980px) {
+  .vote-summary {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px 8px;
+    padding: 16px;
+  }
+  .vote-summary .average {
+    padding-left: 12px;
+  }
+  .vote-summary strong {
+    font-size: clamp(19px, 5.6vw, 29px);
+  }
+  .vote-summary p {
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .vote-breakdown {
+    grid-column: 1/-1;
+  }
+  .vote-summary > div:first-child:not(:has(+ .average)) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 370px) {
+  .vote-summary {
+    padding: 12px;
+  }
+  .branch-info .vote-line strong,
+  .average-mini {
+    font-size: 14px;
   }
 }

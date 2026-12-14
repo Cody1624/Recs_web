@@ -64,6 +64,11 @@ export function rankPlaces(pool, point, radiusMeters = 2000) {
   }
   return {
     results: [...first, ...rest].slice(0, 12),
+    // Keep the map bounded while the carousel draws from more distinct brands.
+    featured: [
+      ...first.filter((r) => r.image),
+      ...first.filter((r) => !r.image),
+    ].slice(0, 48),
     total: matches.length,
     nearby: Boolean(point),
   };
@@ -77,13 +82,26 @@ export function rotatePlaces(rows, recent = []) {
   const ordered = [...rows].sort(
     (a, b) => (seen.get(a.id) || 0) - (seen.get(b.id) || 0),
   );
+  // Vary cuisines inside each set without bringing back a recent pick early.
+  const fresh = ordered.filter((r) => !seen.has(r.id));
+  const limit = fresh.length >= 4 ? fresh.length : Math.min(ordered.length, 4);
+  const cuisines = new Set();
+  const lead = [];
+  for (const r of ordered.slice(0, limit)) {
+    const cuisine = r.cuisines?.[0];
+    if (cuisine && cuisines.has(cuisine)) continue;
+    lead.push(r);
+    if (cuisine) cuisines.add(cuisine);
+    if (lead.length === 4) break;
+  }
+  const mixed = [...lead, ...ordered.filter((r) => !lead.includes(r))];
   // A tiny pool still needs a different lead when all items were visible.
-  if (ordered.length <= 4 && recent.length && ordered[0].id === recent[0])
-    ordered.push(ordered.shift());
-  return ordered;
+  if (mixed.length <= 4 && recent.length && mixed[0].id === recent[0])
+    mixed.push(mixed.shift());
+  return mixed;
 }
 
 export function recordHighlights(rows, recent = []) {
   const shown = rows.slice(0, 4).map((r) => r.id);
-  return [...recent.filter((id) => !shown.includes(id)), ...shown].slice(-12);
+  return [...recent.filter((id) => !shown.includes(id)), ...shown].slice(-48);
 }

@@ -80,3 +80,20 @@ test('Makati default stops at five kilometres', () => {
     [4999],
   );
 });
+
+test('twelve map results allow twelve distinct sets of four favorites', () => {
+  const rows = Array.from({ length: 100 }, (_, id) => ({
+    ...place, id, name: 'Place ' + id, brand: 'Brand ' + Math.floor(id / 2),
+    cuisines: ['Cuisine ' + Math.floor(id / 6)],
+  }));
+  const { results, featured } = rankPlaces(rows, place.coords);
+  assert.equal(results.length, 12);
+  assert.equal(new Set(featured.map(r => r.brand)).size, 48);
+  let recent = [];
+  for (let i = 0; i < 12; i++) {
+    const batch = rotatePlaces(featured, recent).slice(0, 4);
+    if (!i) assert.equal(new Set(batch.map(r => r.cuisines[0])).size, 4);
+    recent = recordHighlights(batch, recent);
+  }
+  assert.equal(new Set(recent).size, 48);
+});

@@ -5,7 +5,7 @@ import {
   guideTitle,
   guidePath as link,
 } from './search.mjs';
-import { sentiment } from './feedback.js';
+import { sentiment, tone } from './feedback.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { useRotation } from './rotation.js';
@@ -68,7 +68,8 @@ function Rating({ spot }) {
   if (!spot.score) return null;
   return (
     <span className="rating">
-      {spot.score.toFixed(1)}/10 · {spot.reviews} reviews
+      <b data-tone={tone(spot.score * 10)}>{spot.score.toFixed(1)}/10</b> ·{' '}
+      {spot.reviews} ratings
       {spot.km != null ? ' · ' + spot.km.toFixed(1) + ' km' : ''}
     </span>
   );
@@ -801,6 +802,39 @@ function Outlets({ locations, current }) {
     </section>
   );
 }
+function ReviewText({ notes }) {
+  const [expanded, expand] = useState(false);
+  const [long, mark] = useState(false);
+  const ref = React.useRef(null);
+  const id = React.useId();
+  useEffect(() => {
+    const node = ref.current;
+    const check = () => {
+      if (!expanded) mark(node.scrollHeight > node.clientHeight + 1);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [expanded, notes]);
+  return (
+    <>
+      <p id={id} ref={ref} className={expanded ? '' : 'review-preview'}>
+        {notes}
+      </p>
+      {long && (
+        <button
+          className="review-toggle"
+          aria-controls={id}
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </>
+  );
+}
 function Reviewer({ review }) {
   const [broken, fail] = useState(false);
   const name = review.username?.trim();
@@ -819,23 +853,45 @@ function Reviewer({ review }) {
       <div>
         <strong>{name ? '@' + name : 'Recs diner'}</strong>
         <small>
-          {['', 'Recommend', 'Mid', 'Skip'][review.review_choice] || 'Reviewed'}{' '}
+          <b
+            data-tone={
+              ['neutral', 'positive', 'mixed', 'negative'][review.review_choice]
+            }
+          >
+            {['', 'Recommend', 'Mid', 'Skip'][review.review_choice] ||
+              'Reviewed'}
+          </b>{' '}
           · {date(review.review_date)}
         </small>
       </div>
     </header>
   );
 }
-function FeedbackSummary({ score }) {
+function FeedbackSummary({ score, branch }) {
   return (
     <section id="feedback">
       <h2>Diner feedback</h2>
       {score.total ? (
-        <div className="vote-summary">
+        <div className="vote-summary" data-tone={tone(score.percent)}>
           <div>
-            <strong>{score.percent}% dig it</strong>
-            <p>{score.total.toLocaleString()} votes</p>
+            <strong>{score.percent}% recommend</strong>
+            <p>
+              {score.total.toLocaleString()}{' '}
+              {score.total === 1 ? 'vote' : 'votes'}
+            </p>
           </div>
+          {branch?.rating_count > 0 && (
+            <div className="average">
+              <strong>
+                {branch.score.toFixed(1)}
+                <span>/10</span>
+              </strong>
+              <p>
+                Average of {branch.rating_count.toLocaleString()}{' '}
+                {branch.rating_count === 1 ? 'rating' : 'ratings'}
+              </p>
+            </div>
+          )}
           <div className="vote-breakdown">
             <div className="vote-bars" aria-hidden="true">
               {score.counts.map((n, i) => (
@@ -852,7 +908,15 @@ function FeedbackSummary({ score }) {
           </div>
         </div>
       ) : (
-        <p>No votes yet</p>
+        <p>
+          No recommendation votes yet
+          {branch?.rating_count > 0 &&
+            ' · ' +
+              branch.score.toFixed(1) +
+              '/10 average from ' +
+              branch.rating_count +
+              ' ratings'}
+        </p>
       )}
     </section>
   );
@@ -924,10 +988,18 @@ function Branch() {
             )}
           </div>
           <p className="street">{r.address}</p>
-          {!!score.total && (
+          {(score.total > 0 || s?.rating_count > 0) && (
             <a className="vote-line" href="#feedback">
-              <strong>{score.percent}% dig it</strong> ·{' '}
-              {score.total.toLocaleString()} votes{' '}
+              {s?.rating_count > 0 && (
+                <span className="average-mini">
+                  {s.score.toFixed(1)}/10 <span>avg</span>
+                </span>
+              )}
+              {score.total > 0 && (
+                <strong data-tone={tone(score.percent)}>
+                  {score.percent}% recommend
+                </strong>
+              )}
               <Icon name="next" size={14} />
             </a>
           )}
@@ -985,7 +1057,7 @@ function Branch() {
         </>
       )}
       {summary ? (
-        <FeedbackSummary score={score} />
+        <FeedbackSummary score={score} branch={s} />
       ) : error ? (
         <p>Diner feedback is temporarily unavailable.</p>
       ) : (
@@ -995,7 +1067,7 @@ function Branch() {
         {reviews.slice(0, shown).map((review, i) => (
           <article key={i}>
             <Reviewer review={review} />
-            <p>{review.notes}</p>
+            <ReviewText notes={review.notes} />
           </article>
         ))}
       </div>
@@ -1129,7 +1201,7 @@ function Discover({ point, message }) {
         )
       : null;
   }, [shortlist.data, fallback.data, point, mall]);
-  const [ranked, rotate] = useRotation(pool);
+  const [ranked, rotate, mapped] = useRotation(pool);
   const [paused, pause] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -1174,7 +1246,7 @@ function Discover({ point, message }) {
       </div>
     </section>
   );
-  const data = home ? pool : directory.data;
+  const data = home ? mapped : directory.data;
   const error = home ? fallback.error : directory.error;
   const guides = useData(home ? 'public/guides/' : null).data;
   const articles = useData('articles/?page=1').data;
